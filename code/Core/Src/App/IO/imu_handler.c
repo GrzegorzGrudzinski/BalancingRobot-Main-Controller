@@ -55,7 +55,7 @@ void IMU_Init() {
   }
   // offset = offset_sum / (float)calib_ticks;
   offset = IMU_ANGLE_OFFSET;
-  printf("Offset calibration complete. Offset = %.2f deg\r\n", offset);
+  printf("Offset calibration complete. Offset = %.2f deg\r\n", (double)offset);
   
   loop_flag = 0;
   HAL_Delay(50);

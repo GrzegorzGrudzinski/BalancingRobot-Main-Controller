@@ -86,7 +86,7 @@
 //===============================
 #if CONTROLLER == CTRL_TYPE_CASCADE_PID
   // Position
-  #define CASCADE_POS_KP 0.40f // was 0.40f
+  #define CASCADE_POS_KP 0.60f // was 0.40f
   #define CASCADE_POS_KI 0.0f
   #define CASCADE_POS_KD 0.0f
   #define CASCADE_POS_MAX_OUT 1.0f  // velocity 
@@ -100,9 +100,9 @@
   #define CASCADE_VEL_I_GATE 0.20f // [m/s] integrate the velocity error only below this wheel speed
 
   // Pitch Angle
-  #define CASCADE_PITCH_KP 0.8f // was 0.80f
+  #define CASCADE_PITCH_KP 1.2f // was 0.80f
   #define CASCADE_PITCH_KI 0.0f
-  #define CASCADE_PITCH_KD 0.04f // was 0.04f
+  #define CASCADE_PITCH_KD 0.05f // was 0.04f
   #define CASCADE_PITCH_MAX_OUT 2.5f  // motors max input
 
   // Yaw Angle

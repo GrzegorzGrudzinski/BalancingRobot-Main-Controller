@@ -187,16 +187,16 @@ uint8_t MPU6050_Read_All(I2C_HandleTypeDef *I2Cx, MPU6050_t *DataStruct, float d
     float roll;
     float roll_sqrt = sqrtf(
         (float)DataStruct->Accel_X_RAW * DataStruct->Accel_X_RAW + (float)DataStruct->Accel_Z_RAW * DataStruct->Accel_Z_RAW);
-    if (roll_sqrt != 0.0)
+    if (roll_sqrt != 0.0f)
     {
         roll = atanf((float)DataStruct->Accel_Y_RAW / roll_sqrt) * RAD_TO_DEG;
     }
     else
     {
-        roll = 0.0;
+        roll = 0.0f;
     }
     float pitch = atan2f(-DataStruct->Accel_X_RAW, DataStruct->Accel_Z_RAW) * RAD_TO_DEG;
-    if ((pitch < -90 && DataStruct->KalmanAngleY > 90) || (pitch > 90 && DataStruct->KalmanAngleY < -90))
+    if ((pitch < -90.0f && DataStruct->KalmanAngleY > 90.0f) || (pitch > 90.0f && DataStruct->KalmanAngleY < -90.0f))
     {
         KalmanY.angle = pitch;
         DataStruct->KalmanAngleY = pitch;
@@ -205,7 +205,7 @@ uint8_t MPU6050_Read_All(I2C_HandleTypeDef *I2Cx, MPU6050_t *DataStruct, float d
     {
         DataStruct->KalmanAngleY = Kalman_getAngle(&KalmanY, pitch, DataStruct->Gy, dt);
     }
-    if (fabsf(DataStruct->KalmanAngleY) > 90)
+    if (fabsf(DataStruct->KalmanAngleY) > 90.0f)
         DataStruct->Gx = -DataStruct->Gx;
     DataStruct->KalmanAngleX = Kalman_getAngle(&KalmanX, roll, DataStruct->Gx, dt);
     return 0;    

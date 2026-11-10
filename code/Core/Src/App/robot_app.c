@@ -24,7 +24,7 @@
 extern UART_HandleTypeDef MOT1_UART;
 extern volatile uint8_t loop_flag;
 
-static MotorLinkInfo_t motor_link; // connection readings (seq / wiek / round trip)
+static MotorLinkInfo_t motor_link; // link readings (seq / feedback age / round trip)
 
 
 static FeedbackPacket_t fb;       // data snapshot from ESC (once in every control loop)
@@ -211,7 +211,7 @@ TelemetryPacket_t* RobotUpdate() {
 
           // wait for the first frame with real wheel positions
           if (target_sync && fb.status == CMD_SET_VAL) {
-            robotReset();
+            robotReset(); // ? or target ?
             target_sync = 0;
           }
 
@@ -291,6 +291,6 @@ TelemetryPacket_t* RobotUpdate() {
       );
       return &telemetry_packet;
     } // if (loop_flag)
-    return NULL; // brak nowego cyklu -> nie ma czego wysyłać
+    return NULL; // no new cycle -> nothing to send
 }
 

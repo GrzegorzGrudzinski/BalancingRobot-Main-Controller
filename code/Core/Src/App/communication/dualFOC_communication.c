@@ -31,7 +31,7 @@ uint8_t calculate_checksum(void* data, size_t length) {
 // ---- connection stats ----
 static uint16_t cmd_seq = 0;                  // seq of last processed command
 static uint32_t cmd_tx_cycles[256];           // DWT time of every last cmd (index = seq & 0xFF)
-static volatile uint32_t fb_rx_cycles = 0;    // DWT time last poprawnego feedback
+static volatile uint32_t fb_rx_cycles = 0;    // // DWT time of the last valid feedback
 static volatile uint16_t link_rtt_us = 0;     // last time command -> feedback
 static uint16_t last_ack_seq = 0;
 static uint16_t last_esp_tx_seq = 0;

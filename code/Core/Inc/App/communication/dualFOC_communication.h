@@ -42,9 +42,9 @@ typedef enum CommandType_t{
     CMD_START_INIT   = 0xDD, // Start init on motor driver
     CMD_INIT         = 0x01,
     CMD_START        = 0x10,
-    CMD_SET_VAL      = 0x11, // Ustawienie prędkości
+    CMD_SET_VAL      = 0x11, // set the current command (value1, value2 [A])
     CMD_STOP         = 0x20, // 0x20,
-    CMD_CLR_FLT      = 0x50, // Kasowanie błędów
+    CMD_CLR_FLT      = 0x50, // clear errors
     CMD_RESET        = 0x51, // Reset     
     CMD_ERROR        = 0x60  // Error
 } CommandType_t;
@@ -65,9 +65,9 @@ extern FeedbackPacket_t motor_feedback_data;
 extern uint8_t rxRawBuffer[];
 
 typedef struct {
-    uint16_t cmd_seq;    // seq ostatniej komendy wysłanej do ESP
-    uint16_t fb_age_us;  // wiek feedbacku w chwili snapshotu (nasycone 65535)
-    uint16_t rtt_us;     // ostatni czas komenda -> feedback (nasycone 65535)
+    uint16_t cmd_seq;    // seq of the last command sent to the ESP
+    uint16_t fb_age_us;  // feedback age at the snapshot [us] (saturated at 65535)
+    uint16_t rtt_us;     // last command -> feedback time [us] (saturated at 65535)
 } MotorLinkInfo_t;
 
 // Atomic snapshot of the last feedback frame
