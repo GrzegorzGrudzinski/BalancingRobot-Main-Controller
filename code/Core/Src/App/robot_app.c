@@ -54,7 +54,7 @@ void RobotInit() {
     robotParamsDefault(&params);
     controlSystemInit(&controller, &params);
     targetReset(&TARGET_STATE, &CONTROL_STATE);
-    
+
     diagInit();  // DWT cycle counter (time base in microseconds)
     diagResetCounters();
 }
@@ -77,7 +77,6 @@ TelemetryPacket_t* RobotUpdate() {
         imu_err_streak = 0;
       }
 
-      
       // PC Commands
       PcCommand_t cmd;
       pcCommandBeginCycle();// only bytes received before this cycle (<= 255 B)
@@ -196,8 +195,8 @@ TelemetryPacket_t* RobotUpdate() {
             break;
           }
           // robot in the air: wheels too fast or pitch output saturated in one direction for too long
-          float pitch_out = controller.debug.pitch_output; // pitch from the prev cycle
-          int8_t dir = (pitch_out >= CTRL_MAX_OUT) ? 1 : (pitch_out <= -CTRL_MAX_OUT) ? -1 : 0;
+          float out_curr = 0.5f * (out_l + out_r); // mean motor command of the prev cycle [A], any controller
+          int8_t dir = (out_curr >= SAT_CURRENT) ? 1 : (out_curr <= -SAT_CURRENT) ? -1 : 0;
           if (dir != 0 && dir == sat_dir) {
             if (sat_timer < UINT16_MAX) sat_timer++;
           } else {

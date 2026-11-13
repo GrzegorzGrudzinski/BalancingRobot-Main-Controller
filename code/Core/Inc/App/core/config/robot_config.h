@@ -81,12 +81,9 @@
   #define PID_MAX_OUT 1.0f
   #define PID_MAX_I ( 0.3f * PID_MAX_OUT )
 
-#if CONTROLLER == CTRL_TYPE_CASCADE_PID
-  #define CTRL_MAX_OUT CASCADE_PITCH_MAX_OUT
-#else
-  #define CTRL_MAX_OUT PID_MAX_OUT
-#endif
 
+// Saturation supervisor
+#define SAT_CURRENT   2.5f        // [A] mean motor command at or above this level counts as saturated
 #define SAT_TIMEOUT   (ONE_SEC/2) // 0.5 s of output saturated in one direction -> robot lifted or falling
 
 
