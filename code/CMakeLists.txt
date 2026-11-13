@@ -43,18 +43,18 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
     
 )
 
-# Add sources to executable
-target_sources(${CMAKE_PROJECT_NAME} PRIVATE
-    # Add user sources here
+# Application sources (everything under Core/Src/App): our code, compiled with extra warnings
+set(APP_SOURCES
+    "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/core/config/robot_params.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/robot_app.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/control_state.c"
 
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/communication/dualFOC_communication.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/communication/pc_telemetry.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/communication/pc_command.c"
-    
+
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/diagnostics/diag.c"
-    
+
 
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/control/pid.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/control/cascade_pid.c"
@@ -67,6 +67,12 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/IO/button.c"
 )
 
+# Add sources to executable
+target_sources(${CMAKE_PROJECT_NAME} PRIVATE
+    # Add user sources here
+    ${APP_SOURCES}
+)
+
 # Add include paths
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined include paths
@@ -76,7 +82,16 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Inc/App/IO"  
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Inc/App/config"  
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Inc/App/diagnostics"  
+    
+    "${CMAKE_CURRENT_SOURCE_DIR}/Core/Inc/App/core/config"  
+    "${CMAKE_CURRENT_SOURCE_DIR}/Core/Inc/App/platform/"  
 )
+
+# Warnings only for app code, not for the CubeMX/HAL sources
+set_source_files_properties(${APP_SOURCES} PROPERTIES COMPILE_OPTIONS 
+    "-Wextra;-Wdouble-promotion"
+)
+
 
 # Add project symbols (macros)
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE

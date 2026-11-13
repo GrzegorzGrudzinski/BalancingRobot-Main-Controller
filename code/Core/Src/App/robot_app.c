@@ -34,6 +34,7 @@ static TelemetryPacket_t telemetry_packet;
 Controller_t controller;
 #define  CONTROL_STATE controller.observed_state
 #define  TARGET_STATE controller.target_state
+static RobotParams_t params;    // gains, limits, timings (robotParamsDefault(), SET_PARAM later)
 
 static RobotState_t robot_state = STATE_STANDBY;
 static float angle = 0.0f;
@@ -50,9 +51,10 @@ static uint8_t  pc_active = 0; // 1 = the PC sent a frame in this BALANCING run 
 
 void RobotInit() {
     IMU_Init();
-    controlSystemInit(&controller);
+    robotParamsDefault(&params);
+    controlSystemInit(&controller, &params);
     targetReset(&TARGET_STATE, &CONTROL_STATE);
-
+    
     diagInit();  // DWT cycle counter (time base in microseconds)
     diagResetCounters();
 }

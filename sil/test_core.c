@@ -7,6 +7,8 @@
 */
 #include "pid.h"
 #include "control_api.h"
+#include "robot_params.h" 
+#include "robot_config.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -129,6 +131,17 @@ static CtrlCascadeParams cascade_params(void)   /* = config.h (keep in sync by h
     return p;
 }
 
+/* SiL defaults = firmware defaults */
+static void test_params_default_from_firmware(void)
+{
+    CtrlCascadeParams p;
+    ctrl_params_default(&p);
+    CHECK(p.position.kp == CASCADE_POS_KP && p.velocity.kp == CASCADE_VEL_KP && p.velocity.ki == CASCADE_VEL_KI, "pos/vel");
+    CHECK(p.pitch.kp == CASCADE_PITCH_KP && p.pitch.kd == CASCADE_PITCH_KD && p.vel_i_gate == CASCADE_VEL_I_GATE, "pitch/gate");
+    CHECK(p.velocity.max_i == CASCADE_VEL_MAX_I, "velocity max_i");
+}
+
+
 static void test_api_basics(void)
 {
     CHECK(ctrl_api_version() == CTRL_API_VERSION, "version");
@@ -237,6 +250,7 @@ int main(void)
     test_step_response_p();
     test_integral_removes_steady_state_error();
     test_api_basics();
+    test_params_default_from_firmware();
     test_cascade_first_step_after_reset();
     test_cascade_independent_of_wall_clock();
     test_velocity_integral_gate();

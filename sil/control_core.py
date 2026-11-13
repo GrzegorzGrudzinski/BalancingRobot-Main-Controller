@@ -7,7 +7,8 @@ Units as in the firmware: pitch [deg], pitch_rate [deg/s], position [m], velocit
 output [A]. The simulator turns the current into torque in its motor model (Kt, step 15.5).
 
 Usage:
-    c = CascadeController()               # gains from CascadeParams (= config.h)
+    c = CascadeController()               # gains = firmware defaults (robot_params.h)
+
     c.reset(pitch, pitch_rate, position, velocity)    # = entering BALANCING
     out_l, out_r = c.step(pitch, pitch_rate, position, velocity, dt=0.005)
 """
@@ -16,7 +17,7 @@ import os
 import sys
 from dataclasses import dataclass
 
-_API_VERSION = 2  # must match CTRL_API_VERSION in control_api.h
+_API_VERSION = 3  # must match CTRL_API_VERSION in control_api.h
 
 
 # --- mirrors of the C structs in control_api.h (same field order, floats only) ---
@@ -62,16 +63,22 @@ class PidParams:
 
 @dataclass
 class CascadeParams:
-    """Gains of the whole cascade. Defaults = config.h"""
-    position: PidParams = None
-    velocity: PidParams = None
-    pitch: PidParams = None
-    vel_i_gate: float = 0.20 # [m/s] CASCADE_VEL_I_GATE
+    """Gains of the whole cascade. None = the firmware default (robot_params.h via ctrl_params_default())."""
+    position: PidParams | None = None
+    velocity: PidParams | None = None
+    pitch: PidParams | None = None
+    vel_i_gate: float | None = None    # [m/s] CASCADE_VEL_I_GATE
 
-    def __post_init__(self):
-        self.position = self.position or PidParams(0.40, 0.0, 0.0, 1.0)    # CASCADE_POS_*
-        self.velocity = self.velocity or PidParams(6.0, 0.50, 0.0, 8.0)    # CASCADE_VEL_*
-        self.pitch = self.pitch or PidParams(0.80, 0.0, 0.04, 2.5)         # CASCADE_PITCH_*
+def _pid(c: "_PidParams") -> PidParams:
+    return PidParams(c.kp, c.ki, c.kd, c.max_output, c.max_i)
+
+
+def firmware_defaults(lib_path: str | None = None) -> CascadeParams:
+    """The gains the STM32 boots with, read from the library (no copy in Python)."""
+    lib, d = _load(lib_path), _CascadeParams()
+    lib.ctrl_params_default(C.byref(d))
+    return CascadeParams(_pid(d.position), _pid(d.velocity), _pid(d.pitch), d.vel_i_gate)
+
 
 
 def _load(path: str | None) -> C.CDLL:
@@ -81,6 +88,7 @@ def _load(path: str | None) -> C.CDLL:
         path = os.path.join(os.path.dirname(os.path.abspath(__file__)), ext)
     lib = C.CDLL(path)
     lib.ctrl_api_version.restype = C.c_int
+    lib.ctrl_params_default.argtypes = [C.POINTER(_CascadeParams)]
     lib.ctrl_create.restype = C.c_void_p
     lib.ctrl_create.argtypes = [C.POINTER(_CascadeParams)]
     lib.ctrl_destroy.argtypes = [C.c_void_p]
@@ -96,8 +104,13 @@ class CascadeController:
     """One instance of the firmware cascade (position -> velocity -> pitch -> current)."""
 
     def __init__(self, params: CascadeParams | None = None, lib_path: str | None = None):
-        p = params or CascadeParams()
+        # p = params or CascadeParams()
         self._lib = _load(lib_path)
+        d = firmware_defaults(lib_path)
+        p = params or CascadeParams()
+        p = CascadeParams(p.position or d.position, p.velocity or d.velocity, p.pitch or d.pitch,
+                          d.vel_i_gate if p.vel_i_gate is None else p.vel_i_gate)
+
         cp = _CascadeParams(p.position._c(), p.velocity._c(), p.pitch._c(), p.vel_i_gate)
         self._h = self._lib.ctrl_create(C.byref(cp))
         if not self._h:
@@ -139,7 +152,8 @@ class CascadeController:
 
 
 if __name__ == "__main__":
-    # smoke test: robot tilted by 1 deg -> current against the tilt (-0.8 A with Kp = 0.8)
+    # smoke test: robot tilted by 1 deg -> current against the tilt (-Kp A, Kp = CASCADE_PITCH_KP)
     with CascadeController() as c:
         c.reset(pitch=1.0)
+        print(firmware_defaults())
         print(c.step(1.0, 0.0, 0.0, 0.0, 0.005), c.debug)

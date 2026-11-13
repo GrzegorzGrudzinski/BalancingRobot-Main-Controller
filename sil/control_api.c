@@ -11,7 +11,9 @@
 #include "control.h"
 #include "cascade_pid.h"
 #include "pid.h"
-#include "config.h"   /* CTRL_TYPE_CASCADE_PID */
+// #include "config.h"   /* CTRL_TYPE_CASCADE_PID */
+#include "robot_params.h" /* robotParamsDefault() */
+#include "robot_config.h" /* CTRL_TYPE_CASCADE_PID */
 
 #include <stdlib.h>
 
@@ -32,6 +34,23 @@ static void init_pid(PID_t *pid, const CtrlPidParams *p)
 }
 
 int ctrl_api_version(void) { return CTRL_API_VERSION; }
+
+static CtrlPidParams flat(const PidParams_t *p)
+{
+    CtrlPidParams f = { p->kp, p->ki, p->kd, p->max_out, p->max_i };
+    return f;
+}
+void ctrl_params_default(CtrlCascadeParams *out)
+{
+    if (out == NULL) return;
+    RobotParams_t p;
+    robotParamsDefault(&p);
+    out->position   = flat(&p.cascade.pos);
+    out->velocity   = flat(&p.cascade.vel);
+    out->pitch      = flat(&p.cascade.pitch);
+    out->vel_i_gate = p.cascade.vel_i_gate;
+}
+
 
 /* Same wiring as controllers_config.c on the STM32, but with the gains from params */
 CtrlHandle *ctrl_create(const CtrlCascadeParams *params)

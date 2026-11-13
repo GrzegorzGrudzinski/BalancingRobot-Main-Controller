@@ -9,6 +9,7 @@
 #define CONTROLLERS_H_
 
 #include "control.h"
+#include "robot_params.h"
 
 typedef enum {
     CTRL_PARAM_POS_KP    = 1,
@@ -20,7 +21,7 @@ typedef enum {
 } CtrlParamId_t;
 
 
-void controlSystemInit (Controller_t* ctrl);
+void controlSystemInit (Controller_t* ctrl, const RobotParams_t* params);
 void controlSetParam   (Controller_t* ctrl, uint8_t id, float value); // PC SET_PARAM: one gain, 0..100, unknown ids ignored
 
 #endif /* CONTROLLERS_H_ */

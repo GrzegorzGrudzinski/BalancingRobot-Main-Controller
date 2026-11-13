@@ -34,7 +34,7 @@ extern "C" {
 #endif
 
 /* Bump when a struct below or a function signature changes; control_core.py checks it */
-#define CTRL_API_VERSION 2
+#define CTRL_API_VERSION 3
 
 /* Floats only -> no padding, so a ctypes.Structure with c_float fields matches 1:1.
    The field order must be the same as in control_core.py (_PidParams, _CascadeParams, _Input, _Output). */
@@ -57,6 +57,7 @@ typedef struct {
 typedef struct CtrlHandle CtrlHandle;   /* opaque: one controller instance */
 
 CTRL_API int         ctrl_api_version(void);
+CTRL_API void        ctrl_params_default(CtrlCascadeParams *out);
 CTRL_API CtrlHandle *ctrl_create(const CtrlCascadeParams *params);   /* NULL on error */
 CTRL_API void        ctrl_destroy(CtrlHandle *h);                    /* NULL is allowed */
 

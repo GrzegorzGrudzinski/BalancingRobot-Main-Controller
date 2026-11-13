@@ -52,7 +52,7 @@ static void pcSetTargetState(TargetState_t *t_state, const ControlState_t *c_sta
     */
     switch (cmd->param_id) {
         case PC_PARAM_TARGET_POS:
-           if (!(fabsf(cmd->value) <= PC_POS_STEP_MAX)) return; // also rejects NaN and inf
+           if (!(fabsf(cmd->value) <= MAX_POS_STEP)) return; // also rejects NaN and inf
            t_state->target_position = c_state->position + cmd->value; 
            break;
     case PC_PARAM_TARGET_PITCH: 
