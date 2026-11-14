@@ -5,36 +5,28 @@
 #include "control_state.h" //
 #include "config.h" // 
 #include "imu_handler.h" // IMU_*
+#include "wheel_odometry.h" // wheelOdometryUpdate
 #include "dualFOC_communication.h" // FeedbackPacket_t
 #include "pc_command.h"// PcCommand_t
+
 #include <math.h> // fabsf
 
-#define DEG_TO_RAD 0.0174533f
-#define PITCH_COUPLING_SIGN (-1.0f) // pitch > 0 leans towards -x, so the encoder sees +r*pitch_rate 
+static WheelOdometry_t odometry; //
 
-uint8_t updateControlState(ControlState_t *state, const FeedbackPacket_t *fb) {
-    uint8_t imu_err = IMU_Update();
+
+uint8_t updateControlState(ControlState_t *state, const FeedbackPacket_t *fb, const RobotParams_t *params) {
+    uint8_t imu_err   = IMU_Update();
     state->pitch      = IMU_GetPitchAngle();
     state->pitch_rate = IMU_GetPitchRate();
     state->yaw_rate   = IMU_GetYawRate();
 
-    state->left_wheel_pos  = fb->motor1_pos;
-    state->right_wheel_pos = fb->motor2_pos;
-
-    float left_vel  = fb->motor1_vel;
-    float right_vel = fb->motor2_vel;
-    
-    // Low-pass the pitch rate like the ESP wheel speed (MOT_VEL_FILTER) before subtracting it
-    static float pitch_rate_lpf = 0.0f;
-    const float a = WHEEL_VEL_LPF_TF / (WHEEL_VEL_LPF_TF + CONTROL_DT);
-    pitch_rate_lpf = a * pitch_rate_lpf + (1.0f - a) * state->pitch_rate;
-    
-    // Velocity, with correction to angle change
-    state->velocity = ((left_vel + right_vel)*0.5f + PITCH_COUPLING_SIGN*(pitch_rate_lpf*DEG_TO_RAD)) * WHEEL_RADIUS;
-
-    state->position = (state->left_wheel_pos + state->right_wheel_pos)*WHEEL_RADIUS*0.5f;
-
-    state->yaw = (state->right_wheel_pos - state->left_wheel_pos) * WHEEL_RADIUS / (ROBOT_WIDTH);
+    WheelMeas_t w = {
+        .left_pos = fb->motor1_pos,
+        .left_vel = fb->motor1_vel,
+        .right_pos = fb->motor2_pos,
+        .right_vel = fb->motor2_vel
+    };
+    wheelOdometryUpdate(&odometry, params, &w, CONTROL_DT, state);
 
     return imu_err;
 }

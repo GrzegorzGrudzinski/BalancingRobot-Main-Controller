@@ -71,7 +71,7 @@ TelemetryPacket_t* RobotUpdate() {
       MotorFeedbackSnapshot(&fb, &motor_link);
       
       static uint8_t imu_err_streak = 0;
-      if (updateControlState(&CONTROL_STATE, &fb) != 0) {
+      if (updateControlState(&CONTROL_STATE, &fb, &params) != 0) {
         if (imu_err_streak < UINT8_MAX) imu_err_streak++;
       } else {
         imu_err_streak = 0;

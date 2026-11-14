@@ -48,6 +48,7 @@ set(APP_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/core/config/robot_params.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/robot_app.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/control_state.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/core/estimation/wheel_odometry.c"
 
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/communication/dualFOC_communication.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/communication/pc_telemetry.c"
@@ -84,6 +85,7 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Inc/App/diagnostics"  
     
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Inc/App/core/config"  
+    "${CMAKE_CURRENT_SOURCE_DIR}/Core/Inc/App/core/estimation"  
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Inc/App/platform/"  
 )
 

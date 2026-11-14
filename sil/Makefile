@@ -7,10 +7,12 @@
 #   make -C sil clean   remove the build outputs
 CORE   := ../code/Core
 INC    := -I$(CORE)/Inc/App/control -I$(CORE)/Inc/App/config -I$(CORE)/Inc/App/core/config \
-          -I$(CORE)/Inc/App/platform -I.
+		-I$(CORE)/Inc/App/core/estimation -I$(CORE)/Inc/App/platform -I.
+
 SRC    := $(CORE)/Src/App/control/pid.c $(CORE)/Src/App/control/cascade_pid.c \
 		  $(CORE)/Src/App/control/pid_wrapper.c $(CORE)/Src/App/control/control.c \
-		  $(CORE)/Src/App/core/config/robot_params.c
+		$(CORE)/Src/App/core/config/robot_params.c $(CORE)/Src/App/core/estimation/wheel_odometry.c
+
 
 CFLAGS := -std=c11 -O2 -Wall -Wextra -Werror $(INC)
 

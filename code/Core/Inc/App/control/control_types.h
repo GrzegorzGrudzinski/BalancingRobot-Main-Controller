@@ -11,8 +11,8 @@ typedef struct
 {
     float pitch;           // [deg]
     float pitch_rate;      // [deg/s]
-    float yaw;             // [deg]
-    float yaw_rate;        // [deg/s] 
+    float yaw;             // [rad] (right - left) * r / b, from the wheels
+    float yaw_rate;        // [deg/s] gyro Z
     float position;        // [m]
     float velocity;        // [m/s]
     float left_wheel_pos;

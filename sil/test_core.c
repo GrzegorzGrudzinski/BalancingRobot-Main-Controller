@@ -9,6 +9,7 @@
 #include "control_api.h"
 #include "robot_params.h" 
 #include "robot_config.h"
+#include "wheel_odometry.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -141,6 +142,35 @@ static void test_params_default_from_firmware(void)
     CHECK(p.velocity.max_i == CASCADE_VEL_MAX_I, "velocity max_i");
 }
 
+/* ---- wheel odometry (step 16.2) ---- */
+static void test_odometry_straight_and_turn(void)
+{
+    RobotParams_t p; robotParamsDefault(&p);
+    WheelOdometry_t o; wheelOdometryInit(&o);
+    ControlState_t s = {0};
+    WheelMeas_t fwd = { 1.0f, 1.0f, 10.0f, 10.0f };          /* both wheels +1 rad, +10 rad/s */
+    wheelOdometryUpdate(&o, &p, &fwd, 0.005f, &s);
+    CHECK(NEAR(s.position, p.wheel_radius, 1e-6f) && NEAR(s.velocity, 10.0f * p.wheel_radius, 1e-5f), "straight: x=%f v=%f", s.position, s.velocity);
+    CHECK(s.yaw == 0.0f, "straight: yaw=%f", s.yaw);
+    WheelMeas_t turn = { -1.0f, 1.0f, 0.0f, 0.0f };          /* right forward, left back = turn left */
+    wheelOdometryUpdate(&o, &p, &turn, 0.005f, &s);
+    CHECK(NEAR(s.yaw, 2.0f * p.wheel_radius / p.wheel_base, 1e-6f) && s.yaw > 0.0f, "turn left: yaw=%f rad (REP-103: CCW > 0)", s.yaw);
+    CHECK(NEAR(s.position, 0.0f, 1e-6f), "turn in place: x=%f", s.position);
+}
+
+static void test_odometry_removes_body_rotation(void)
+{
+    /* wheels still, body rotating at a steady 100 deg/s: after the low-pass the velocity is -r*rate (14.5, 14.5b) */
+    RobotParams_t p; robotParamsDefault(&p);
+    WheelOdometry_t o; wheelOdometryInit(&o);
+    ControlState_t s = {0};
+    WheelMeas_t still = { 0, 0, 0, 0 };
+    s.pitch_rate = 100.0f;
+    for (int i = 0; i < 400; i++) wheelOdometryUpdate(&o, &p, &still, 0.005f, &s);   /* 2 s = 40 Tf */
+    CHECK(NEAR(s.velocity, -100.0f * 0.0174533f * p.wheel_radius, 1e-4f), "v=%f", s.velocity);
+}
+
+
 
 static void test_api_basics(void)
 {
@@ -251,6 +281,8 @@ int main(void)
     test_integral_removes_steady_state_error();
     test_api_basics();
     test_params_default_from_firmware();
+    test_odometry_straight_and_turn();
+    test_odometry_removes_body_rotation();
     test_cascade_first_step_after_reset();
     test_cascade_independent_of_wall_clock();
     test_velocity_integral_gate();
