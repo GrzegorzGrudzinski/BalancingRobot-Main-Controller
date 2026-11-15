@@ -10,7 +10,10 @@
 #include "robot_params.h" 
 #include "robot_config.h"
 #include "wheel_odometry.h"
+#include "telemetry_pack.h"
 
+#include <stddef.h>
+#include <string.h>
 #include <math.h>
 #include <stdio.h>
 
@@ -170,6 +173,28 @@ static void test_odometry_removes_body_rotation(void)
     CHECK(NEAR(s.velocity, -100.0f * 0.0174533f * p.wheel_radius, 1e-4f), "v=%f", s.velocity);
 }
 
+/* ---- telemetry frame (step 16.4): layout = telemetry_frame.py, checksum ---- */
+static void test_telemetry_pack_layout_and_checksum(void)
+{
+    CHECK(sizeof(TelemetryPacket_t) == 164, "size=%u", (unsigned)sizeof(TelemetryPacket_t));
+    /* offsets in the order of _SECTIONS in telemetry_frame.py: header 10, diag 19, link 10, imu 24 ... */
+    CHECK(offsetof(TelemetryPacket_t, robot_state) == 10 && offsetof(TelemetryPacket_t, cmd_seq) == 29, "diag/link");
+    CHECK(offsetof(TelemetryPacket_t, imu) == 39 && offsetof(TelemetryPacket_t, observed) == 63, "imu/observed");
+    CHECK(offsetof(TelemetryPacket_t, target) == 111 && offsetof(TelemetryPacket_t, out_l) == 155, "target/out");
+    CHECK(offsetof(TelemetryPacket_t, checksum) == 163, "checksum offset");
+
+    Controller_t ctrl; memset(&ctrl, 0, sizeof(ctrl));
+    ctrl.observed_state.pitch = 1.5f;
+    FeedbackPacket_t fb; memset(&fb, 0, sizeof(fb));
+    MotorLinkInfo_t link = { 7, 100, 1800 };
+    IMU_Sample_t imu = { 0.1f, 0.0f, -0.98f, 2.0f, 0.0f, 0.0f };
+    TelemetryPacket_t p;
+    telemetryPack(&p, &ctrl, &fb, &link, 3, 0.5f, 0.5f, 12345u, &imu);
+    uint8_t x = 0; const uint8_t *b = (const uint8_t *)&p;
+    for (size_t i = 0; i < sizeof(p); i++) x ^= b[i];       /* XOR of all bytes incl. checksum = 0 */
+    CHECK(x == 0 && p.startByte == TELEMETRY_START_BYTE && p.version == TELEMETRY_VERSION, "checksum/header");
+    CHECK(p.timestamp_ms == 12345u && p.imu.az == -0.98f && p.observed.pitch == 1.5f && p.cmd_seq == 7, "fields");
+}
 
 
 static void test_api_basics(void)
@@ -283,6 +308,7 @@ int main(void)
     test_params_default_from_firmware();
     test_odometry_straight_and_turn();
     test_odometry_removes_body_rotation();
+    test_telemetry_pack_layout_and_checksum();
     test_cascade_first_step_after_reset();
     test_cascade_independent_of_wall_clock();
     test_velocity_integral_gate();

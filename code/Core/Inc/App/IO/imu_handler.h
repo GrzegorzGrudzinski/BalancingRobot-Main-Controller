@@ -4,12 +4,7 @@
 #include "main.h"
 #include "config.h"
 #include "mpu6050.h"
-
-// acceleration in g, angular speed in deg/s
-typedef struct {
-    float ax, ay, az;
-    float gx, gy, gz;
-} IMU_Sample_t;
+#include "imu_types.h" // IMU_Sample_t
 
 void  IMU_Init();
 // void  IMU_Update(void);

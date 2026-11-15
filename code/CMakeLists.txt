@@ -54,7 +54,11 @@ set(APP_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/communication/pc_telemetry.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/communication/pc_command.c"
 
-    "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/diagnostics/diag.c"
+    # "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/diagnostics/diag.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/core/diag/diag_counters.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/core/protocol/motor_frames.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/core/telemetry/telemetry_pack.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/platform/diag_dwt.c"
 
 
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/control/pid.c"
@@ -86,6 +90,10 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Inc/App/core/config"  
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Inc/App/core/estimation"  
+    "${CMAKE_CURRENT_SOURCE_DIR}/Core/Inc/App/core/diag"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Core/Inc/App/core/protocol"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Core/Inc/App/core/telemetry"
+    
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Inc/App/platform/"  
 )
 

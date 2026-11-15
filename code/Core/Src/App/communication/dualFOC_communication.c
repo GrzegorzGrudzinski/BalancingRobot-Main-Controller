@@ -14,20 +14,6 @@ static uint8_t rxState_flag = 0; // 0 -looking for start byte, 1 - receiving dat
 
 void processRxReset(void) { rxState_flag = 0; }
 
-
-uint8_t calculate_checksum(void* data, size_t length) {
-    if(length==0 ) return 0;
-    
-    uint8_t checksum = 0;
-    uint8_t* byte = (uint8_t*)data;
-
-    for (size_t i = 0; i < length-1; i++) {
-        checksum ^= byte[i];
-    }
-
-    return checksum;
-}
-
 // ---- connection stats ----
 static uint16_t cmd_seq = 0;                  // seq of last processed command
 static uint32_t cmd_tx_cycles[256];           // DWT time of every last cmd (index = seq & 0xFF)
