@@ -1,0 +1,74 @@
+/*
+    robot_core.c
+
+    One control cycle
+      1. observed state: pitch from the input, wheel odometry   
+      2. PC commands and their timeout                          
+      3. state machine and the controller                       
+*/
+#include "robot_core.h"
+#include "robot_config.h" // CONTROL_DT
+#include "targets.h"
+
+#include <string.h>
+
+void robotCoreInit(RobotCore_t *c, const RobotParams_t *p) {
+    memset(c, 0, sizeof(*c));
+    c->params = *p;
+    wheelOdometryInit(&c->odometry);
+    controlSystemInit(&c->ctrl, &c->ctrl_data, &c->params);
+    targetReset(&c->ctrl.target_state, &c->ctrl.observed_state);
+    c->sm.state = STATE_STANDBY;
+}
+
+void robotCoreReset(RobotCore_t *c) {
+    controlReset(&c->ctrl);
+    targetReset(&c->ctrl.target_state, &c->ctrl.observed_state);
+}
+
+void robotCoreStep(RobotCore_t *c, const CoreInput_t *in, CoreOutput_t *out) {
+    ControlState_t *st = &c->ctrl.observed_state;
+    RobotSm_t *sm = &c->sm;
+    out->send_motor_cmd = 0;
+
+    // 1. Observed state (on an IMU error pitch and the rates are the last good values, as before)
+    st->pitch      = in->pitch;
+    st->pitch_rate = in->imu.gx;
+    st->yaw_rate   = in->imu.gz;
+    const WheelMeas_t w = {
+        .left_pos = in->fb.motor1_pos, .right_pos = in->fb.motor2_pos,
+        .left_vel = in->fb.motor1_vel, .right_vel = in->fb.motor2_vel,
+    };
+    wheelOdometryUpdate(&c->odometry, &c->params, &w, CONTROL_DT, st); // reads st->pitch_rate set above
+
+    if (!in->imu_ok) {
+        if (sm->imu_err_streak < UINT8_MAX) sm->imu_err_streak++;
+    } else {
+        sm->imu_err_streak = 0;
+    }
+
+    // 2. PC commands (all frames received before this cycle)
+    for (uint8_t i = 0; i < in->pc_cmd_count; i++) {
+        const PcCommand_t *cmd = &in->pc_cmd[i];
+        sm->pc_rx_age = 0;
+        if (cmd->type == PC_CMD_SET_PARAM) {
+            controlSetParam(&c->ctrl, cmd->param_id, cmd->value); // gains: any state
+        }
+        else if (sm->state == STATE_BALANCING && !sm->target_sync) {
+            sm->pc_active = 1;
+            pcProcessCMD(cmd, &c->ctrl.target_state, st);
+        }
+    }
+    if (sm->pc_rx_age < UINT16_MAX) sm->pc_rx_age++;
+    if (sm->pc_active && sm->pc_rx_age >= c->params.pc_timeout_ticks) { // link lost: stop where the robot is, keep balancing
+        targetReset(&c->ctrl.target_state, st);
+        sm->pc_active = 0;
+    }
+
+    // 3. State machine, controller, at most one command for the ESP
+    robotSmStep(c, in, out);
+}
+
+void robotCorePackTelemetry(const RobotCore_t *c, const CoreInput_t *in, TelemetryPacket_t *pkt) {
+    telemetryPack(pkt, &c->ctrl, &in->fb, &in->link, (uint8_t)c->sm.state, c->out_l, c->out_r, in->time_ms, &in->imu);
+}

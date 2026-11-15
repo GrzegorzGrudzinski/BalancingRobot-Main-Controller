@@ -46,20 +46,22 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 # Application sources (everything under Core/Src/App): our code, compiled with extra warnings
 set(APP_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/core/config/robot_params.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/robot_app.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/control_state.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/core/estimation/wheel_odometry.c"
 
-    "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/communication/dualFOC_communication.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/communication/pc_telemetry.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/communication/pc_command.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/core/supervisor/robot_core.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/core/supervisor/robot_sm.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/core/supervisor/targets.c"
 
-    # "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/diagnostics/diag.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/core/diag/diag_counters.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/core/protocol/motor_frames.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/core/telemetry/telemetry_pack.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/platform/diag_dwt.c"
+    
+    "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/robot_app.c"
 
+    "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/communication/dualFOC_communication.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/communication/pc_telemetry.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/communication/pc_command.c"
 
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/control/pid.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/control/cascade_pid.c"
@@ -93,6 +95,7 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Inc/App/core/diag"
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Inc/App/core/protocol"
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Inc/App/core/telemetry"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Core/Inc/App/core/supervisor"
     
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Inc/App/platform/"  
 )

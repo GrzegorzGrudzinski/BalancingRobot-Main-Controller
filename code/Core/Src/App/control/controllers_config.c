@@ -10,13 +10,8 @@
 #if CONTROLLER == CTRL_TYPE_PID
     #include "pid.h"
     #include "pid_wrapper.h"
-
-    
-    static PID_t pid;
 #elif CONTROLLER == CTRL_TYPE_CASCADE_PID
     #include "cascade_pid.h"
-    
-    static CASCADE_t cascade;
 #endif
     
 
@@ -25,8 +20,7 @@ static PID_Config_t pidConfig(const PidParams_t *p) {
     return c;
 }
 
-void controlSystemInit (Controller_t* ctrl, const RobotParams_t* params) {
-
+void controlSystemInit (Controller_t* ctrl, CtrlData_t* storage, const RobotParams_t* params) {
 #if CONTROLLER == CTRL_TYPE_PID
     PID_Config_t pid_cfg = pidConfig(&params->pid.pitch);
 
@@ -36,13 +30,12 @@ void controlSystemInit (Controller_t* ctrl, const RobotParams_t* params) {
     ctrl->run  = PID_RunFunct;
     ctrl->reset= PID_ResetFunct;
 
-    pidInit(&pid, &pid_cfg);
-    controlInit(ctrl, (void*)&pid);
-
+    pidInit(storage, &pid_cfg);
+    controlInit(ctrl, (void*)storage);
 #elif CONTROLLER == CTRL_TYPE_CASCADE_PID
     PID_Config_t position_pid_cfg = pidConfig(&params->cascade.pos);
     PID_Config_t velocity_pid_cfg = pidConfig(&params->cascade.vel);
-    cascade.vel_i_gate = params->cascade.vel_i_gate;
+    storage->vel_i_gate = params->cascade.vel_i_gate;
     PID_Config_t pitch_pid_cfg    = pidConfig(&params->cascade.pitch);
     // PID_Config_t yaw_pid_cfg      = pidConfig(&params->cascade.yaw);
 
@@ -52,20 +45,18 @@ void controlSystemInit (Controller_t* ctrl, const RobotParams_t* params) {
     ctrl->run  = CASCADE_PID_RunFunct;
     ctrl->reset= CASCADE_PID_ResetFunct;
     
-    pidInit(&cascade.pid_position, &position_pid_cfg); 
-    pidInit(&cascade.pid_velocity, &velocity_pid_cfg); 
-    pidInit(&cascade.pid_pitch_angle, &pitch_pid_cfg); 
-    // pidInit(&cascade.pid_yaw_angle, &yaw_pid_cfg); 
-    controlInit(ctrl, (void*)&cascade);
-    
+    pidInit(&storage->pid_position, &position_pid_cfg);
+    pidInit(&storage->pid_velocity, &velocity_pid_cfg);
+    pidInit(&storage->pid_pitch_angle, &pitch_pid_cfg);
+    // pidInit(&storage->pid_yaw_angle, &yaw_pid_cfg);
+    controlInit(ctrl, (void*)storage);
 #endif
-
 }
 
 
 void controlSetParam(Controller_t* ctrl, uint8_t id, float value) {
 #if CONTROLLER == CTRL_TYPE_CASCADE_PID
-    CASCADE_t *c = (CASCADE_t*)ctrl->config_data; // = &cascade, set in controlSystemInit()
+    CASCADE_t *c = (CASCADE_t*)ctrl->config_data; // = storage, set in controlSystemInit()
     if (c == NULL || !(value >= 0.0f && value <= 100.0f)) return; // also rejects NaN and inf
 
     switch (id) {

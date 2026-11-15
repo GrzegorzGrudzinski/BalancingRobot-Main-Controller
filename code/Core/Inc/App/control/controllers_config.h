@@ -10,6 +10,18 @@
 
 #include "control.h"
 #include "robot_params.h"
+#include "robot_config.h" // CONTROLLER
+
+// Data of the built-in controller. The caller owns it (one per robot instance), so two instances
+// (firmware, SiL, tests) never share PID states. A new controller adds its branch here.
+#if CONTROLLER == CTRL_TYPE_CASCADE_PID
+    #include "cascade_pid.h"
+    typedef CASCADE_t CtrlData_t;
+#else
+    #include "pid.h"
+    typedef PID_t CtrlData_t;
+#endif
+
 
 typedef enum {
     CTRL_PARAM_POS_KP    = 1,
@@ -21,7 +33,7 @@ typedef enum {
 } CtrlParamId_t;
 
 
-void controlSystemInit (Controller_t* ctrl, const RobotParams_t* params);
+void controlSystemInit (Controller_t* ctrl, CtrlData_t* storage, const RobotParams_t* params); // gains from params into storage
 void controlSetParam   (Controller_t* ctrl, uint8_t id, float value); // PC SET_PARAM: one gain, 0..100, unknown ids ignored
 
 #endif /* CONTROLLERS_H_ */

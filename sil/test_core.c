@@ -8,6 +8,7 @@
 #include "pid.h"
 #include "control_api.h"
 #include "robot_params.h" 
+#include "robot_core.h"
 #include "robot_config.h"
 #include "wheel_odometry.h"
 #include "telemetry_pack.h"
@@ -196,6 +197,120 @@ static void test_telemetry_pack_layout_and_checksum(void)
     CHECK(p.timestamp_ms == 12345u && p.imu.az == -0.98f && p.observed.pitch == 1.5f && p.cmd_seq == 7, "fields");
 }
 
+/* ---- the whole core: state machine ---- */
+static CoreInput_t upright_input(void)
+{
+    CoreInput_t in; memset(&in, 0, sizeof(in));
+    in.pitch = 0.0f;               /* robot upright (the angle comes from outside the core) */
+    in.imu.az = -0.98f;            /* sensor upside down; telemetry only */
+    in.imu_ok = 1;
+    in.link.fb_age_us = 1000;
+    return in;
+}
+
+static CoreOutput_t core_step(RobotCore_t *c, const CoreInput_t *in)
+{
+    CoreOutput_t out;
+    robotCoreStep(c, in, &out);
+    return out;
+}
+
+/* runs the handshake from STANDBY to BALANCING the way the ESP answers; returns the core in BALANCING */
+static void core_to_balancing(RobotCore_t *c)
+{
+    RobotParams_t p; robotParamsDefault(&p);
+    CoreInput_t in = upright_input();
+    robotCoreInit(c, &p);
+    in.button_pressed = 1;
+    CoreOutput_t o = core_step(c, &in);
+    CHECK(o.send_motor_cmd && o.motor_cmd == CMD_START_INIT && c->sm.state == STATE_STANDBY, "STANDBY + button -> START_INIT");
+    in.button_pressed = 0;
+    in.fb.status = CMD_START_INIT;
+    core_step(c, &in);
+    CHECK(c->sm.state == STATE_CONNECT, "START_INIT ack -> CONNECT, state=%d", c->sm.state);
+    in.fb.status = CMD_HELLO_MOTOR;
+    int n = 0;
+    do { o = core_step(c, &in); n++; } while (c->sm.state == STATE_CONNECT && n < 100);
+    CHECK(c->sm.state == STATE_INIT && o.motor_cmd == CMD_HELLO_MASTER && n == ONE_SEC / 10, "HELLO after 100 ms, n=%d", n);
+    int inits = 0;
+    for (int i = 0; i < 2 * UPRIGHT_TIME; i++) { o = core_step(c, &in); inits += (o.send_motor_cmd && o.motor_cmd == CMD_INIT); }
+    CHECK(inits > 0 && c->sm.state == STATE_INIT, "INIT sent when upright, inits=%d", inits);
+    in.fb.status = CMD_START;
+    core_step(c, &in);
+    CHECK(c->sm.state == STATE_BALANCING && c->sm.target_sync == 1, "START -> BALANCING");
+    in.fb.status = CMD_SET_VAL;
+    o = core_step(c, &in);
+    CHECK(o.send_motor_cmd && o.motor_cmd == CMD_SET_VAL && o.value1 == c->out_l && c->sm.target_sync == 0, "SET_VAL every cycle");
+}
+
+static void test_core_handshake_and_fall(void)
+{
+    static RobotCore_t c;
+    core_to_balancing(&c);
+    CoreInput_t in = upright_input(); in.fb.status = CMD_SET_VAL;
+    in.pitch = 50.0f;                                               /* robot fell over */
+    CoreOutput_t o = core_step(&c, &in);
+    CHECK(c.sm.state == STATE_FALLEN && o.motor_cmd == CMD_STOP, "|pitch| > MAX_ANGLE -> FALLEN + STOP");
+    in.fb.status = CMD_STOP;
+    core_step(&c, &in);
+    CHECK(c.sm.state == STATE_STANDBY, "STOP ack -> STANDBY, state=%d", c.sm.state);
+}
+
+static void test_core_errors(void)
+{
+    static RobotCore_t c;
+    core_to_balancing(&c);
+    CoreInput_t in = upright_input(); in.fb.status = CMD_SET_VAL; in.imu_ok = 0;
+    for (int i = 0; i < IMU_ERR_LIMIT - 1; i++) core_step(&c, &in);
+    CHECK(c.sm.state == STATE_BALANCING, "%d IMU errors: still balancing", IMU_ERR_LIMIT - 1);
+    CoreOutput_t o = core_step(&c, &in);
+    CHECK(c.sm.state == STATE_ERROR && o.motor_cmd == CMD_STOP, "IMU_ERR_LIMIT errors -> ERROR + STOP");
+
+    core_to_balancing(&c);
+    in = upright_input(); in.fb.status = CMD_SET_VAL; in.link.fb_age_us = MOTOR_FB_TIMEOUT + 1;
+    core_step(&c, &in);
+    CHECK(c.sm.state == STATE_ERROR, "feedback older than MOTOR_FB_TIMEOUT -> ERROR");
+
+    core_to_balancing(&c);
+    in = upright_input(); in.fb.status = CMD_SET_VAL; in.button_pressed = 1;
+    core_step(&c, &in);
+    CHECK(c.sm.state == STATE_STOP, "button in BALANCING -> STOP");
+    in.button_pressed = 0;                                          /* ESP never acks the STOP */
+    for (int i = 0; i < STOP_ACK_TIMEOUT; i++) core_step(&c, &in);
+    CHECK(c.sm.state == STATE_ERROR, "no STOP ack in STOP_ACK_TIMEOUT -> ERROR, state=%d", c.sm.state);
+}
+
+static void test_core_saturation(void)
+{
+    /* robot held tilted: the output sits on the limit in one direction -> ERROR after SAT_TIMEOUT */
+    static RobotCore_t c;
+    core_to_balancing(&c);
+    CoreInput_t in = upright_input(); in.fb.status = CMD_SET_VAL; in.pitch = 20.0f;
+    int n = 0;
+    while (c.sm.state == STATE_BALANCING && n < 2 * SAT_TIMEOUT) { core_step(&c, &in); n++; }
+    /* cycle 1 computes the saturated output, the timer counts from cycle 3 (needs the same direction twice) */
+    CHECK(c.sm.state == STATE_ERROR && n == SAT_TIMEOUT + 2, "saturated for SAT_TIMEOUT -> ERROR, n=%d", n);
+}
+
+static void test_core_pc_timeout(void)
+{
+    static RobotCore_t c;
+    core_to_balancing(&c);
+    CoreInput_t in = upright_input(); in.fb.status = CMD_SET_VAL;
+    in.pc_cmd[0] = (PcCommand_t){ PC_CMD_SET_TARGET, 1, PC_PARAM_TARGET_POS, 0.3f };
+    in.pc_cmd_count = 1;
+    core_step(&c, &in);
+    float pos = c.ctrl.observed_state.position;
+    CHECK(NEAR(c.ctrl.target_state.target_position, pos + 0.3f, 1e-6f) && c.sm.pc_active, "SET_TARGET +0.3 m");
+    in.pc_cmd_count = 0;
+    /* pc_rx_age counts the command cycle too (as robot_app.c did): the stop comes PC_TIMEOUT - 1 cycles later */
+    for (int i = 0; i < PC_TIMEOUT - 2; i++) core_step(&c, &in);
+    CHECK(c.sm.pc_active, "no timeout before PC_TIMEOUT");
+    core_step(&c, &in);
+    CHECK(!c.sm.pc_active && NEAR(c.ctrl.target_state.target_position, c.ctrl.observed_state.position, 1e-6f), "PC_TIMEOUT -> target = position");
+}
+
+
 
 static void test_api_basics(void)
 {
@@ -309,6 +424,10 @@ int main(void)
     test_odometry_straight_and_turn();
     test_odometry_removes_body_rotation();
     test_telemetry_pack_layout_and_checksum();
+    test_core_handshake_and_fall();
+    test_core_errors();
+    test_core_saturation();
+    test_core_pc_timeout();
     test_cascade_first_step_after_reset();
     test_cascade_independent_of_wall_clock();
     test_velocity_integral_gate();

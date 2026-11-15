@@ -44,6 +44,8 @@ void robotParamsDefault(RobotParams_t *p) {
     p->upright_ticks = UPRIGHT_TIME;
     p->stop_ack_ticks = STOP_ACK_TIMEOUT;
     p->sat_ticks = SAT_TIMEOUT;
+    p->sat_current = SAT_CURRENT;
     p->motor_fb_timeout_us = MOTOR_FB_TIMEOUT;
+    p->imu_err_limit = IMU_ERR_LIMIT;
     p->pc_timeout_ticks = PC_TIMEOUT;
 }

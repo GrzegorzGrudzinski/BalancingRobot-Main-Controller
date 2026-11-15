@@ -41,6 +41,7 @@ typedef struct {
     uint16_t upright_ticks;     // control cycles upright before the start
     uint16_t stop_ack_ticks;    // control cycles to wait for the STOP ack
     uint16_t sat_ticks;         // control cycles of saturated output -> ERROR
+    float    sat_current;       // [A] mean motor command at or above this level counts as saturated
     uint32_t motor_fb_timeout_us;
     uint8_t  imu_err_limit;     // IMU errors in a row -> ERROR
     // PC link
