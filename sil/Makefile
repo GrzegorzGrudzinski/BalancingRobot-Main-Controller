@@ -1,5 +1,4 @@
-# SiL (software in the loop): the firmware controller core built for the PC, without HAL.
-# The sources come straight from ../code/Core, so the PC runs the same code as the STM32.
+#   make -C sil lib     build libcontrol_core.so for Python (control_core.py: cascade only, robot_core.py: whole core)
 #
 #   make -C sil test    build and run the unit tests (test_core.c)
 #   make -C sil lib     build libcontrol_core.so for Python (control_core.py, simulator)
@@ -31,8 +30,9 @@ all: lib
 
 # Shared library for ctypes; only the CTRL_API functions are exported (-fvisibility=hidden)
 lib: libcontrol_core.so
-libcontrol_core.so: $(SRC) control_api.c control_api.h
-	$(CC) $(CFLAGS) -fPIC -fvisibility=hidden -shared $(SRC) control_api.c -o $@ -lm
+libcontrol_core.so: $(SRC) control_api.c control_api.h core_api.c core_api.h
+	$(CC) $(CFLAGS) -fPIC -fvisibility=hidden -shared $(SRC) control_api.c core_api.c -o $@ -lm
+
 
 test: test_core
 	./test_core
