@@ -40,9 +40,10 @@
 #define CONTROL_DT (LOOP_TIME * 0.001f) // diff time in s (time change triggered with timer interrupt)
 
 #define TARGET_ANGLE  0.0f
-#define MAX_ANGLE   40.0f // [deg]  // 25.0f
-#define MAX_VELOCITY  4.0f    // [m/s] faster only with the wheels in the air (or runaway)
+#define MAX_ANGLE     25.0f// [deg]  
+#define MAX_VELOCITY  4.0f // [m/s] faster only with the wheels in the air (or runaway)
 #define MAX_POS_STEP  0.5f // [m] max position target (from measured position)
+#define MAX_YAW_STEP  0.5f // [rad] max yaw target step (from measured yaw)
 
 #define WHEEL_VEL_LPF_TF 0.05f // [s] must equal MOT_VEL_FILTER on the ESP
 //===============================
@@ -69,10 +70,11 @@
   #define CASCADE_PITCH_MAX_OUT 2.5f  // motors max input
 
   // Yaw Angle
-  #define CASCADE_YAW_KP 0.0f // 0.1f
-  #define CASCADE_YAW_KI 0.0f
+  #define CASCADE_YAW_KP 1.0f // 0.1f
+  #define CASCADE_YAW_KI 0.1f
   #define CASCADE_YAW_KD 0.0f
-  #define CASCADE_YAW_MAX_OUT 1.0f 
+  #define CASCADE_YAW_MAX_OUT 0.5f // [A] PITCH_MAX_OUT + YAW_MAX_OUT must stay <= MOT_LIMIT (3.0 A, ESP config.h) so the ESP never clips pitch
+  _Static_assert(CASCADE_PITCH_MAX_OUT + CASCADE_YAW_MAX_OUT <= 3.0f, "pitch + yaw over the ESP MOT_LIMIT");
 
   #define PID_KP  0.5f
   #define PID_KI  0.0f
@@ -91,6 +93,7 @@
 //  OTHER
 //======================
 #define IMU_ERR_LIMIT 3 // 3 following I2C errors (15 ms) -> STOP
+#define DEG_TO_RAD 0.0174533f
 
 
 #endif /* ROBOT_CONFIG_H_ */

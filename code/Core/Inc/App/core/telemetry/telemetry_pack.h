@@ -12,10 +12,10 @@
 #include "motor_frames.h"
 
 #define TELEMETRY_START_BYTE 0xCC
-#define TELEMETRY_VERSION 4
+#define TELEMETRY_VERSION 5
 
 /**
- * STM32 -> PC telemetry frame (little-endian, packed, 164 B).
+ * STM32 -> PC telemetry frame (little-endian, packed, 168 B).
  * One frame = one control cycle = everything needed to reconstruct
  * the controller's decisions.
  *
@@ -64,9 +64,9 @@ typedef struct __attribute__((packed)) {
     float mot1_A;
     float mot2_A;
 
-    // ---- controller (16 + 28 B) ----
+    // ---- controller (16 + 32 B) ----
     TargetState_t  target;  // target_pitch, target_yaw, target_position, target_velocity
-    ControlDebug_t debug;   // position_output, velocity_output, pitch_setpoint, pitch_output, i_position, i_velocity, i_pitch
+    ControlDebug_t debug;   // position_output, velocity_output, pitch_setpoint, pitch_output, yaw_output, i_position, i_velocity, i_pitch
 
     // ---- command sent to the motor controller (8 B) ----
     float out_l;
@@ -75,7 +75,7 @@ typedef struct __attribute__((packed)) {
     uint8_t checksum;       // XOR of all preceding bytes
 } TelemetryPacket_t;
 
-_Static_assert(sizeof(TelemetryPacket_t) == 164, "TelemetryPacket_t size changed - update pc/telemetry_frame.py");
+_Static_assert(sizeof(TelemetryPacket_t) == 168, "TelemetryPacket_t size changed - update pc/telemetry_frame.py");
 
 // Populates the frame with the current control cycle's state
 void telemetryPack(TelemetryPacket_t *p, const Controller_t *ctrl, const FeedbackPacket_t *fb,

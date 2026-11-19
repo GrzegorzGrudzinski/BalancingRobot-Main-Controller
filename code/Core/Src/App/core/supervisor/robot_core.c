@@ -34,7 +34,7 @@ void robotCoreStep(RobotCore_t *c, const CoreInput_t *in, CoreOutput_t *out) {
     // 1. Observed state (on an IMU error pitch and the rates are the last good values, as before)
     st->pitch      = in->pitch;
     st->pitch_rate = in->imu.gx;
-    st->yaw_rate   = in->imu.gz;
+    st->yaw_rate   = -in->imu.gz * DEG_TO_RAD; // [rad/s], gyro Z is opposite to the wheel yaw
     const WheelMeas_t w = {
         .left_pos = in->fb.motor1_pos, .right_pos = in->fb.motor2_pos,
         .left_vel = in->fb.motor1_vel, .right_vel = in->fb.motor2_vel,

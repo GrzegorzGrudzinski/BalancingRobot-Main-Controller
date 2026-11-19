@@ -17,7 +17,7 @@ import os
 import sys
 from dataclasses import dataclass
 
-_API_VERSION = 3  # must match CTRL_API_VERSION in control_api.h
+_API_VERSION = 5  # must match CTRL_API_VERSION in control_api.h
 
 
 # --- mirrors of the C structs in control_api.h (same field order, floats only) ---
@@ -31,18 +31,19 @@ class _CascadeParams(C.Structure):
         ("position", _PidParams), 
         ("velocity", _PidParams), 
         ("pitch", _PidParams), 
+        ("yaw", _PidParams), 
         ("vel_i_gate", C.c_float)
         ]
 
 
 class _Input(C.Structure):
-    _fields_ = [(n, C.c_float) for n in ("pitch", "pitch_rate", "position", "velocity")]
+    _fields_ = [(n, C.c_float) for n in ("pitch", "pitch_rate", "position", "velocity", "yaw", "yaw_rate")]
 
 
 class _Output(C.Structure):
     _fields_ = [(n, C.c_float) for n in (
         "out_l", "out_r", "position_output", "velocity_output", "pitch_setpoint",
-        "pitch_output", "i_position", "i_velocity", "i_pitch")]
+        "pitch_output", "yaw_output", "i_position", "i_velocity", "i_pitch")]
 
 
 # --- public parameters ---
@@ -66,7 +67,8 @@ class CascadeParams:
     """Gains of the whole cascade. None = the firmware default (robot_params.h via ctrl_params_default())."""
     position: PidParams | None = None
     velocity: PidParams | None = None
-    pitch: PidParams | None = None
+    pitch:    PidParams | None = None
+    yaw:      PidParams | None = None
     vel_i_gate: float | None = None    # [m/s] CASCADE_VEL_I_GATE
 
 def _pid(c: "_PidParams") -> PidParams:
@@ -77,7 +79,7 @@ def firmware_defaults(lib_path: str | None = None) -> CascadeParams:
     """The gains the STM32 boots with, read from the library (no copy in Python)."""
     lib, d = _load(lib_path), _CascadeParams()
     lib.ctrl_params_default(C.byref(d))
-    return CascadeParams(_pid(d.position), _pid(d.velocity), _pid(d.pitch), d.vel_i_gate)
+    return CascadeParams(_pid(d.position), _pid(d.velocity), _pid(d.pitch), _pid(d.yaw), d.vel_i_gate)
 
 
 
@@ -109,30 +111,31 @@ class CascadeController:
         d = firmware_defaults(lib_path)
         p = params or CascadeParams()
         p = CascadeParams(p.position or d.position, p.velocity or d.velocity, p.pitch or d.pitch,
-                          d.vel_i_gate if p.vel_i_gate is None else p.vel_i_gate)
+                          p.yaw or d.yaw,  d.vel_i_gate if p.vel_i_gate is None else p.vel_i_gate)
 
-        cp = _CascadeParams(p.position._c(), p.velocity._c(), p.pitch._c(), p.vel_i_gate)
+        cp = _CascadeParams(p.position._c(), p.velocity._c(), p.pitch._c(), p.yaw._c(),p.vel_i_gate)
         self._h = self._lib.ctrl_create(C.byref(cp))
         if not self._h:
             raise MemoryError("ctrl_create failed")
         self._in, self._out = _Input(), _Output()   # reused buffers, no allocation per step
 
-    def _fill(self, pitch, pitch_rate, position, velocity):
+    def _fill(self, pitch, pitch_rate, position, velocity, yaw, yaw_rate):
         self._in.pitch, self._in.pitch_rate = pitch, pitch_rate
+        self._in.yaw, self._in.yaw_rate = yaw, yaw_rate
         self._in.position, self._in.velocity = position, velocity
 
-    def reset(self, pitch=0.0, pitch_rate=0.0, position=0.0, velocity=0.0):
+    def reset(self, pitch=0.0, pitch_rate=0.0, position=0.0, velocity=0.0, yaw=0.0, yaw_rate=0.0):
         """Same as entering BALANCING: PIDs reset, target_position = position."""
-        self._fill(pitch, pitch_rate, position, velocity)
+        self._fill(pitch, pitch_rate, position, velocity, yaw, yaw_rate)
         self._lib.ctrl_reset(self._h, C.byref(self._in))
 
     def set_target(self, target_pitch=0.0, target_position=0.0):
         """target_pitch [deg] (added to the velocity loop output), target_position [m]."""
         self._lib.ctrl_set_target(self._h, target_pitch, target_position)
 
-    def step(self, pitch, pitch_rate, position, velocity, dt):
+    def step(self, pitch, pitch_rate, position, velocity, yaw, yaw_rate, dt):
         """One control period. Returns (out_l, out_r) [A]; the loop internals are in .debug."""
-        self._fill(pitch, pitch_rate, position, velocity)
+        self._fill(pitch, pitch_rate, position, velocity, yaw, yaw_rate)
         self._lib.ctrl_step(self._h, C.byref(self._in), dt, C.byref(self._out))
         return self._out.out_l, self._out.out_r
 
@@ -156,4 +159,4 @@ if __name__ == "__main__":
     with CascadeController() as c:
         c.reset(pitch=1.0)
         print(firmware_defaults())
-        print(c.step(1.0, 0.0, 0.0, 0.0, 0.005), c.debug)
+        print(c.step(1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.005), c.debug)

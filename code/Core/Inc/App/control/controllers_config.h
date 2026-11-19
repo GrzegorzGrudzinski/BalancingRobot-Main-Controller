@@ -30,6 +30,9 @@ typedef enum {
     CTRL_PARAM_VEL_MAX_I = 4,
     CTRL_PARAM_PITCH_KP  = 5,
     CTRL_PARAM_PITCH_KD  = 6,
+    CTRL_PARAM_YAW_KP    = 7,
+    CTRL_PARAM_YAW_KD    = 8,
+    CTRL_PARAM_YAW_KI    = 9,
 } CtrlParamId_t;
 
 

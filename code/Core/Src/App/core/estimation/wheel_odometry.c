@@ -1,9 +1,8 @@
 
 #include "wheel_odometry.h"
+#include "robot_config.h" // DEG_TO_RAD
 
-#define DEG_TO_RAD 0.0174533f
 #define PITCH_COUPLING_SIGN (-1.0f) // pitch > 0 leans towards -x, so the encoder sees +r*pitch_rate 
-
 
 void wheelOdometryInit(WheelOdometry_t *o) {
     o->pitch_rate_lpf = 0.0f;

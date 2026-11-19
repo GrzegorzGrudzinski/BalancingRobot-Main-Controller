@@ -22,14 +22,16 @@ static void pcSetTargetState(TargetState_t *t_state, const ControlState_t *c_sta
            if (!(fabsf(cmd->value) <= MAX_POS_STEP)) return; // also rejects NaN and inf
            t_state->target_position = c_state->position + cmd->value;
            break;
-    case PC_PARAM_TARGET_PITCH:
-    //    t_state->target_pitch = cmd->value; break;
-    case PC_PARAM_TARGET_YAW:
-    //    t_state->target_yaw = cmd->value; break;
-    case PC_PARAM_TARGET_VEL:
-    //    t_state->target_velocity = cmd->value; break;
-    default:
-        break;
+        case PC_PARAM_TARGET_YAW:
+           if (!(fabsf(cmd->value) <= MAX_YAW_STEP)) return; // also rejects NaN and inf
+           t_state->target_yaw = c_state->yaw + cmd->value; 
+           break;
+        case PC_PARAM_TARGET_PITCH:
+              //    t_state->target_pitch = cmd->value; break;
+        case PC_PARAM_TARGET_VEL:
+        //    t_state->target_velocity = cmd->value; break;
+        default:
+            break;
     }
 
 }

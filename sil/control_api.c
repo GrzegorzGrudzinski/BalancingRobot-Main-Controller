@@ -48,6 +48,7 @@ void ctrl_params_default(CtrlCascadeParams *out)
     out->position   = flat(&p.cascade.pos);
     out->velocity   = flat(&p.cascade.vel);
     out->pitch      = flat(&p.cascade.pitch);
+    out->yaw        = flat(&p.cascade.yaw);
     out->vel_i_gate = p.cascade.vel_i_gate;
 }
 
@@ -63,6 +64,7 @@ CtrlHandle *ctrl_create(const CtrlCascadeParams *params)
     init_pid(&h->cascade.pid_position,    &params->position);
     init_pid(&h->cascade.pid_velocity,    &params->velocity);
     init_pid(&h->cascade.pid_pitch_angle, &params->pitch);
+    init_pid(&h->cascade.pid_yaw_angle,   &params->yaw);
     h->cascade.vel_i_gate = params->vel_i_gate;
 
     h->ctrl.ctrl_type = CTRL_TYPE_CASCADE_PID;
@@ -82,6 +84,8 @@ static void load_input(Controller_t *c, const CtrlInput *in)
     c->observed_state.pitch_rate = in->pitch_rate;
     c->observed_state.position   = in->position;
     c->observed_state.velocity   = in->velocity;
+    c->observed_state.yaw        = in->yaw;
+    c->observed_state.yaw_rate   = in->yaw_rate;
 }
 
 void ctrl_reset(CtrlHandle *h, const CtrlInput *in)
@@ -90,6 +94,7 @@ void ctrl_reset(CtrlHandle *h, const CtrlInput *in)
     load_input(&h->ctrl, in);
     controlReset(&h->ctrl);                              /* PIDs reset, as on CMD_START */
     h->ctrl.target_state.target_position = in->position; /* hold the current position (firmware: targetReset()) */
+    h->ctrl.target_state.target_yaw = in->yaw;           /* hold the current yaw */
 }
 
 void ctrl_set_target(CtrlHandle *h, float target_pitch, float target_position)
@@ -105,7 +110,7 @@ void ctrl_step(CtrlHandle *h, const CtrlInput *in, float dt, CtrlOutput *out)
 
     load_input(&h->ctrl, in);
 
-    /* firmware cascade: position -> velocity -> pitch -> current; out_l == out_r (no yaw loop yet) */
+    /* firmware cascade: position -> velocity -> pitch -> current +- yaw loop */
     float l = 0.0f, r = 0.0f;
     controlRun(&h->ctrl, dt, &l, &r);
 
@@ -117,6 +122,7 @@ void ctrl_step(CtrlHandle *h, const CtrlInput *in, float dt, CtrlOutput *out)
     out->velocity_output = d->velocity_output;
     out->pitch_setpoint  = d->pitch_setpoint;
     out->pitch_output    = d->pitch_output;
+    out->yaw_output      = d->yaw_output;
     out->i_position      = d->i_position;
     out->i_velocity      = d->i_velocity;
     out->i_pitch         = d->i_pitch;

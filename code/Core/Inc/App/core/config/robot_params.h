@@ -14,7 +14,7 @@ typedef struct { float kp, ki, kd, max_out, max_i; } PidParams_t;
 // Parameters of one controller each: only control/ (and the SiL facade) reads them.
 // A new controller adds its own struct here and one field in RobotParams_t.
 typedef struct {
-    PidParams_t pos, vel, pitch;
+    PidParams_t pos, vel, pitch, yaw;
     float vel_i_gate;           // [m/s] velocity integral only below this wheel speed
 } CascadeParams_t;
 

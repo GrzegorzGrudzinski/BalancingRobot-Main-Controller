@@ -12,7 +12,7 @@ typedef struct
     float pitch;           // [deg]
     float pitch_rate;      // [deg/s]
     float yaw;             // [rad] (right - left) * r / b, from the wheels
-    float yaw_rate;        // [deg/s] gyro Z
+    float yaw_rate;        // [rad/s] gyro Z
     float position;        // [m]
     float velocity;        // [m/s]
     float left_wheel_pos;
@@ -22,7 +22,7 @@ typedef struct
 typedef struct
 {
     float target_pitch;    // set by targetReset() (TARGET_ANGLE); offset of the pitch loop
-    float target_yaw;      // set by targetReset() (current yaw); unused yet
+    float target_yaw;      // set by targetReset() (current yaw);
     float target_position; // set by targetReset() and PC SET_TARGET TARGET_POS
     float target_velocity; // set by targetReset() (0); unused yet
 } TargetState_t;
@@ -40,7 +40,8 @@ typedef struct
     float position_output;  // Position loop output = target velocity [m/s]
     float velocity_output;  // Raw velocity loop output (before sign inversion)
     float pitch_setpoint;   // Final angle setpoint for the pitch loop [deg]
-    float pitch_output;     // Pitch loop output = motor commands
+    float pitch_output;     // Pitch loop output = motor commands [A]
+    float yaw_output;       // yaw loop output [A]
     float i_position;       // Integral term of the position loop
     float i_velocity;       // Integral term of the velocity loop
     float i_pitch;          // Integral term of the pitch loop

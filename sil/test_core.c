@@ -12,6 +12,7 @@
 #include "robot_config.h"
 #include "wheel_odometry.h"
 #include "telemetry_pack.h"
+#include "targets.h"  // pcProcessCMD
 
 #include <stddef.h>
 #include <string.h>
@@ -177,12 +178,12 @@ static void test_odometry_removes_body_rotation(void)
 /* ---- telemetry frame (step 16.4): layout = telemetry_frame.py, checksum ---- */
 static void test_telemetry_pack_layout_and_checksum(void)
 {
-    CHECK(sizeof(TelemetryPacket_t) == 164, "size=%u", (unsigned)sizeof(TelemetryPacket_t));
+    CHECK(sizeof(TelemetryPacket_t) == 168, "size=%u", (unsigned)sizeof(TelemetryPacket_t));
     /* offsets in the order of _SECTIONS in telemetry_frame.py: header 10, diag 19, link 10, imu 24 ... */
     CHECK(offsetof(TelemetryPacket_t, robot_state) == 10 && offsetof(TelemetryPacket_t, cmd_seq) == 29, "diag/link");
     CHECK(offsetof(TelemetryPacket_t, imu) == 39 && offsetof(TelemetryPacket_t, observed) == 63, "imu/observed");
-    CHECK(offsetof(TelemetryPacket_t, target) == 111 && offsetof(TelemetryPacket_t, out_l) == 155, "target/out");
-    CHECK(offsetof(TelemetryPacket_t, checksum) == 163, "checksum offset");
+    CHECK(offsetof(TelemetryPacket_t, target) == 111 && offsetof(TelemetryPacket_t, out_l) == 159, "target/out");
+    CHECK(offsetof(TelemetryPacket_t, checksum) == 167, "checksum offset");
 
     Controller_t ctrl; memset(&ctrl, 0, sizeof(ctrl));
     ctrl.observed_state.pitch = 1.5f;
@@ -310,7 +311,74 @@ static void test_core_pc_timeout(void)
     CHECK(!c.sm.pc_active && NEAR(c.ctrl.target_state.target_position, c.ctrl.observed_state.position, 1e-6f), "PC_TIMEOUT -> target = position");
 }
 
+/* a state entered again starts with its timers at zero */
+static void test_core_timers_reset_on_state_entry(void)
+{
+    static RobotCore_t c;
+    RobotParams_t p; robotParamsDefault(&p);
+    CoreInput_t in = upright_input();
+    robotCoreInit(&c, &p);
+    in.button_pressed = 1; core_step(&c, &in); in.button_pressed = 0;
+    in.fb.status = CMD_START_INIT; core_step(&c, &in);
+    in.fb.status = CMD_HELLO_MOTOR;
+    for (int i = 0; i < 10; i++) core_step(&c, &in);              /* half of the 100 ms in CONNECT */
+    in.fb.status = CMD_ERROR; core_step(&c, &in);                  /* ESP error during the start */
+    CHECK(c.sm.state == STATE_ERROR, "error in CONNECT -> ERROR");
+    in.button_pressed = 1; core_step(&c, &in); in.button_pressed = 0;
+    in.fb.status = CMD_CLR_FLT; core_step(&c, &in);
+    CHECK(c.sm.state == STATE_STANDBY, "CLR_FLT ack -> STANDBY, state=%d", c.sm.state);
+    in.fb.status = 0x00;                                           /* no status from the ESP */
+    in.button_pressed = 1; core_step(&c, &in); in.button_pressed = 0;
+    in.fb.status = CMD_START_INIT; core_step(&c, &in);
+    in.fb.status = CMD_HELLO_MOTOR;
+    int n = 0;
+    do { core_step(&c, &in); n++; } while (c.sm.state == STATE_CONNECT && n < 100);
+    CHECK(n == ONE_SEC / 10, "second start waits the full 100 ms again, n=%d", n);
+}
 
+/* yaw gains over SET_PARAM touch only the yaw PID; TARGET_YAW is relative and limited */
+static void test_yaw_params_and_target(void)
+{
+    static RobotCore_t c;
+    RobotParams_t p; robotParamsDefault(&p);
+    robotCoreInit(&c, &p);
+    CASCADE_t *k = &c.ctrl_data;
+    const float pkp = k->pid_pitch_angle.Kp, pkd = k->pid_pitch_angle.Kd;
+    controlSetParam(&c.ctrl, CTRL_PARAM_YAW_KP, 2.0f);
+    controlSetParam(&c.ctrl, CTRL_PARAM_YAW_KD, 0.1f);
+    controlSetParam(&c.ctrl, CTRL_PARAM_YAW_KI, 2.0f);
+    CHECK(k->pid_yaw_angle.Kp == 2.0f && k->pid_yaw_angle.Kd == 0.1f && k->pid_yaw_angle.Ki == 2.0f, "yaw gains set");
+    CHECK(k->pid_pitch_angle.Kp == pkp && k->pid_pitch_angle.Kd == pkd, "yaw ids leave the pitch gains alone");
+
+    TargetState_t t; memset(&t, 0, sizeof(t));
+    ControlState_t s; memset(&s, 0, sizeof(s)); s.yaw = 1.0f;
+    PcCommand_t cmd = { .type = PC_CMD_SET_TARGET, .param_id = PC_PARAM_TARGET_YAW, .value = 0.3f };
+    pcProcessCMD(&cmd, &t, &s);
+    CHECK(NEAR(t.target_yaw, 1.3f, 1e-6f), "TARGET_YAW = yaw + step, target_yaw=%f", t.target_yaw);
+    cmd.value = 0.6f; pcProcessCMD(&cmd, &t, &s);
+    CHECK(NEAR(t.target_yaw, 1.3f, 1e-6f), "TARGET_YAW above MAX_YAW_STEP ignored");
+    cmd.param_id = PC_PARAM_TARGET_PITCH; cmd.value = 0.2f; pcProcessCMD(&cmd, &t, &s);
+    CHECK(NEAR(t.target_yaw, 1.3f, 1e-6f) && t.target_pitch == 0.0f, "TARGET_PITCH changes neither yaw nor pitch");
+}
+
+/* yaw error > 0 -> right wheel gets more current; the mean (pitch) is unchanged */
+static void test_yaw_loop_direction(void)
+{
+    static RobotCore_t c;
+    RobotParams_t p; robotParamsDefault(&p);
+    p.cascade.yaw.kp = 1.0f;
+    p.cascade.yaw.ki = 0.0f;   // pure P: the check below must not depend on the default gains
+    p.cascade.yaw.kd = 0.0f;
+    robotCoreInit(&c, &p);
+    c.ctrl.observed_state.yaw = 0.0f;
+    c.ctrl.target_state.target_yaw = 0.2f;
+    c.ctrl.target_state.target_position = c.ctrl.observed_state.position;
+    float l = 0.0f, r = 0.0f;
+    controlRun(&c.ctrl, CONTROL_DT, &l, &r);
+    CHECK(r > l, "target_yaw > yaw -> out_r > out_l, l=%f r=%f", l, r);
+    CHECK(NEAR(0.5f * (l + r), c.ctrl.debug.pitch_output, 1e-6f), "mean = pitch output");
+    CHECK(NEAR(c.ctrl.debug.yaw_output, 0.2f, 1e-6f), "yaw_output = Kp * error");
+}
 
 static void test_api_basics(void)
 {
@@ -428,6 +496,9 @@ int main(void)
     test_core_errors();
     test_core_saturation();
     test_core_pc_timeout();
+    test_core_timers_reset_on_state_entry();
+    test_yaw_params_and_target();
+    test_yaw_loop_direction();
     test_cascade_first_step_after_reset();
     test_cascade_independent_of_wall_clock();
     test_velocity_integral_gate();

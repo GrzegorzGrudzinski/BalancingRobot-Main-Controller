@@ -25,10 +25,10 @@ void robotParamsDefault(RobotParams_t *p) {
         CASCADE_PITCH_KP,CASCADE_PITCH_KI,CASCADE_PITCH_KD,
         CASCADE_PITCH_MAX_OUT,CASCADE_PITCH_MAX_OUT * 0.3f,
     };
-    // p->cascade.yaw = (PidParams_t){ 
-    //     CASCADE_YAW_KP, CASCADE_YAW_KI, CASCADE_YAW_KD, 
-    //     CASCADE_YAW_MAX_OUT, CASCADE_YAW_MAX_OUT * 0.3f,
-    // };
+    p->cascade.yaw = (PidParams_t){ 
+        CASCADE_YAW_KP, CASCADE_YAW_KI, CASCADE_YAW_KD, 
+        CASCADE_YAW_MAX_OUT, CASCADE_YAW_MAX_OUT * 0.3f,
+    };
     // Only pitch PID
     p->pid.pitch = (PidParams_t){ PID_KP, PID_KI, PID_KD, PID_MAX_OUT, PID_MAX_I };
     //
