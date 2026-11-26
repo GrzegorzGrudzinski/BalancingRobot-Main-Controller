@@ -19,7 +19,7 @@ typedef struct __attribute__((packed)) {
     uint16_t seq;        // +1 for every command send from master
     float   value1;      //
     float   value2;      //
-    uint8_t checksum;    // XOR
+    uint8_t checksum;    // CRC-8
 } MotorPacket_t;
 _Static_assert(sizeof(MotorPacket_t) == FRAME_SIZE, "MotorPacket_t size mismatch with ESP32");
 
@@ -38,7 +38,7 @@ typedef struct __attribute__((packed)) {
     float motor2_vel;    // mot 2 speed
     float motor2_pos;    // mot 2 position
     float motor2_A;      // mot 2 current
-    uint8_t checksum;    // XOR
+    uint8_t checksum;    // CRC-8
 } FeedbackPacket_t; // from motor
 _Static_assert(sizeof(FeedbackPacket_t) == FEEDBACK_FRAME_SIZE, "FeedbackPacket_t size mismatch with ESP32");
 
@@ -74,6 +74,6 @@ typedef struct {
     uint16_t rtt_us;     // last command -> feedback time [us] (saturated at 65535)
 } MotorLinkInfo_t;
 
-uint8_t calculate_checksum(void* data, size_t length); // XOR of all bytes except the last one
+uint8_t calculate_checksum(void* data, size_t length); // CRC-8 of all bytes except the last one
 
 #endif /* MOTOR_FRAMES_H_ */
