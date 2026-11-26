@@ -6,14 +6,17 @@
 */
 
 #include "robot_app.h"
-#include "config.h"
+#include "hardware_config.h"
+#include "robot_params.h"
+
 #include "robot_core.h"
 #include "imu_handler.h"
-#include "IO/button.h"
+#include "button.h"
 #include "dualFOC_communication.h"
 #include "pc_command.h"
 #include "pc_telemetry.h"
-#include "diag.h"
+#include "diag_counters.h"
+#include "diag_dwt.h"
 
 #include <stdint.h>
 

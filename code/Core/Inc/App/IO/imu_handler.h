@@ -2,7 +2,8 @@
 #define IMU_HANDLER_H
 
 #include "main.h"
-#include "config.h"
+#include "hardware_config.h"
+#include "robot_config.h"
 #include "mpu6050.h"
 #include "imu_types.h" // IMU_Sample_t
 

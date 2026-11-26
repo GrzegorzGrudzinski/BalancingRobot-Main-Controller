@@ -1,5 +1,5 @@
 #include "button.h"
-#include "config.h"
+#include "hardware_config.h"
 
 #include <stdint.h>
 

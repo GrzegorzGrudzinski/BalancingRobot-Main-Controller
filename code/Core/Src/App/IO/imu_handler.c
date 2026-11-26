@@ -3,7 +3,7 @@
 */
 
 #include "imu_handler.h"
-#include "diag.h"
+#include "diag_counters.h"
 
 #include <stdio.h>
 

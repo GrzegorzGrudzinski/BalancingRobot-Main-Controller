@@ -67,11 +67,11 @@ float run_pid_dt(PID_t *pid, float currVal, float setPoint, float dt) {
     return pid_step(pid, setPoint-currVal, d, dt);
 }
 
-void pid_reset(PID_t *pid, float currnet_pos) {
+void pid_reset(PID_t *pid, float current_pos) {
     pid->error = 0.0f;
     pid->error_sum = 0.0f;
     pid->output = 0.0f;
-    pid->lastPos = currnet_pos;
+    pid->lastPos = current_pos;
 
     pid->P = 0.0f;
     pid->I = 0.0f;

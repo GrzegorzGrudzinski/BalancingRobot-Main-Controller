@@ -3,8 +3,8 @@
  */
 
 #include "pc_telemetry.h"
-#include "config.h"
-#include "diag.h"
+#include "robot_config.h"
+#include "diag_counters.h"
 
 #include <stdint.h>
 #include <string.h>

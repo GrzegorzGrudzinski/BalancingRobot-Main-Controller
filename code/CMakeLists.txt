@@ -87,8 +87,6 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Inc/App/control"
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Inc/App/communication"
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Inc/App/IO"  
-    "${CMAKE_CURRENT_SOURCE_DIR}/Core/Inc/App/config"  
-    "${CMAKE_CURRENT_SOURCE_DIR}/Core/Inc/App/diagnostics"  
     
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Inc/App/core/config"  
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Inc/App/core/estimation"  

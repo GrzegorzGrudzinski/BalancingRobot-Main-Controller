@@ -17,13 +17,12 @@ typedef void (*CtrlResetFunct_t)(Controller_t *ctrl);
 
 struct Controller_t
 {
-    uint8_t ctrl_type;
+    uint8_t ctrl_type; // 
     void* config_data;
     CtrlInitFunct_t init;
     CtrlRunFunct_t run;
     CtrlResetFunct_t reset;
 
-    void* control_data; // data from controller (eg. PID values)
     ControlState_t observed_state; // current observed values
     TargetState_t target_state; // target values
     // const Limits_t // todo

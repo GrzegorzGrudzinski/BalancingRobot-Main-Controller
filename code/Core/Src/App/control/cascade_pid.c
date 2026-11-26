@@ -84,8 +84,6 @@ void CASCADE_PID_RunFunct (Controller_t *ctrl, float dt, float* out_l, float* ou
     ctrl->debug.i_position      = cascade->pid_position.I;
     ctrl->debug.i_velocity      = cascade->pid_velocity.I;
     ctrl->debug.i_pitch         = cascade->pid_pitch_angle.I;
-    
-    ctrl->control_data = cascade;
 }
 
 

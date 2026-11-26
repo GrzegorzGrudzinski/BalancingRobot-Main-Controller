@@ -12,7 +12,7 @@
 #include "motor_frames.h"
 
 #define TELEMETRY_START_BYTE 0xCC
-#define TELEMETRY_VERSION 6
+#define TELEMETRY_VERSION 7
 
 /**
   STM32 -> PC telemetry frame (little-endian, packed, 169 B).

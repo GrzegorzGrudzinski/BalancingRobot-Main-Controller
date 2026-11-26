@@ -3,7 +3,8 @@
 */
 
 #include "dualFOC_communication.h"
-#include "diag.h"
+#include "diag_counters.h"
+#include "diag_dwt.h"
 
 #include <stdio.h>
 #include <string.h>
