@@ -62,9 +62,12 @@ CORE_API int         core_api_version(void);
 CORE_API void        core_params_default(RobotParams_t *out);
 CORE_API CoreHandle *core_create(const RobotParams_t *params);                          /* params NULL = defaults */
 CORE_API void        core_destroy(CoreHandle *h);
+/* Replay only (replay_log.py): put the core in BALANCING, waiting for the first SET_VAL frame (target_sync),
+   as right after CMD_START. Logs without the button bit cannot replay the start itself. */
+CORE_API void        core_replay_enter_balancing(CoreHandle *h);
 CORE_API int         core_pc_command(CoreHandle *h, int type, int param_id, float value); /* 0 = queue full */
 CORE_API void        core_step(CoreHandle *h, const CoreApiInput *in, CoreApiOutput *out);
-CORE_API void        core_pack_telemetry(const CoreHandle *h, uint8_t *buf);              /* buf: 164 B */
+CORE_API void        core_pack_telemetry(const CoreHandle *h, uint8_t *buf);              /* buf: sizeof(TelemetryPacket_t) */
 CORE_API void        core_struct_sizes(int *input, int *output, int *params, int *telemetry);
 
 #ifdef __cplusplus

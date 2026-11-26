@@ -9,7 +9,7 @@ Build first: make -C sil lib
     core = RobotCore()                     # firmware defaults (robot_config.h)
     out = core.step(inp)                   # inp: CoreApiInput fields as a dict, out: dict
     core.pc_command(PC_CMD_SET_TARGET, PC_PARAM_TARGET_POS, 0.3)       # queued for the next step
-    frame = core.telemetry()               # 168 B, parse with telemetry_frame.parse_frame()
+    frame = core.telemetry()               # telemetry frame bytes, parse with telemetry_frame.parse_frame()
 
 EspStub answers the STM commands like the ESP state machine (handshake, SET_VAL, STOP, CLR_FLT),
 without motors or protections
@@ -83,7 +83,7 @@ def _load(path=None):
         raise RuntimeError(f"core API {lib.core_api_version()} != {_API_VERSION}: rebuild with make -C sil lib")
     sizes = [C.c_int() for _ in range(4)]
     lib.core_struct_sizes(*[C.byref(s) for s in sizes])
-    mine = [C.sizeof(CoreApiInput), C.sizeof(CoreApiOutput), C.sizeof(RobotParams), 168]
+    mine = [C.sizeof(CoreApiInput), C.sizeof(CoreApiOutput), C.sizeof(RobotParams), sizes[3].value]
     if [s.value for s in sizes] != mine:
         raise RuntimeError(f"struct sizes C {[s.value for s in sizes]} != Python {mine}: update robot_core.py")
     lib.core_params_default.argtypes = [C.POINTER(RobotParams)]
@@ -93,6 +93,7 @@ def _load(path=None):
     lib.core_pc_command.argtypes = [C.c_void_p, C.c_int, C.c_int, C.c_float]
     lib.core_step.argtypes = [C.c_void_p, C.POINTER(CoreApiInput), C.POINTER(CoreApiOutput)]
     lib.core_pack_telemetry.argtypes = [C.c_void_p, C.c_char_p]
+    lib.core_replay_enter_balancing.argtypes = [C.c_void_p]
     return lib
 
 
@@ -111,7 +112,10 @@ class RobotCore:
         self._h = self._lib.core_create(C.byref(params) if params is not None else None)
         if not self._h:
             raise MemoryError("core_create failed")
-        self._buf = C.create_string_buffer(168)
+        n = C.c_int()
+        self._lib.core_struct_sizes(None, None, None, C.byref(n))
+        self._buf = C.create_string_buffer(n.value)   # telemetry frame size, from the C struct
+
 
     def _fill(self, d: dict):
         for n, _ in _IN:
@@ -124,6 +128,9 @@ class RobotCore:
         self._fill(inp)
         self._lib.core_step(self._h, C.byref(self._in), C.byref(self._out))
         return {n: getattr(self._out, n) for n, _ in _OUT}
+
+    def replay_enter_balancing(self):
+        self._lib.core_replay_enter_balancing(self._h)
 
     def telemetry(self) -> bytes:
         self._lib.core_pack_telemetry(self._h, self._buf)

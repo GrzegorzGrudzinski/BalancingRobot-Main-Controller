@@ -92,6 +92,13 @@ void core_pack_telemetry(const CoreHandle *h, uint8_t *buf) {
     memcpy(buf, &pkt, sizeof(pkt));
 }
 
+void core_replay_enter_balancing(CoreHandle *h) {
+    if (h == NULL) return;
+    robotCoreReset(&h->core);
+    h->core.sm.state = STATE_BALANCING;
+    h->core.sm.target_sync = 1;
+}
+
 void core_struct_sizes(int *input, int *output, int *params, int *telemetry) {
     if (input) *input = (int)sizeof(CoreApiInput);
     if (output) *output = (int)sizeof(CoreApiOutput);

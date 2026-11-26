@@ -70,5 +70,6 @@ void robotCoreStep(RobotCore_t *c, const CoreInput_t *in, CoreOutput_t *out) {
 }
 
 void robotCorePackTelemetry(const RobotCore_t *c, const CoreInput_t *in, TelemetryPacket_t *pkt) {
-    telemetryPack(pkt, &c->ctrl, &in->fb, &in->link, (uint8_t)c->sm.state, c->out_l, c->out_r, in->time_ms, &in->imu);
+    uint8_t flags = (in->button_pressed ? TELEMETRY_FLAG_BUTTON : 0) | (in->imu_ok ? TELEMETRY_FLAG_IMU_OK : 0);
+    telemetryPack(pkt, &c->ctrl, &in->fb, &in->link, (uint8_t)c->sm.state, c->out_l, c->out_r, in->time_ms, &in->imu, flags);
 }

@@ -178,12 +178,12 @@ static void test_odometry_removes_body_rotation(void)
 /* ---- telemetry frame (step 16.4): layout = telemetry_frame.py, checksum ---- */
 static void test_telemetry_pack_layout_and_checksum(void)
 {
-    CHECK(sizeof(TelemetryPacket_t) == 168, "size=%u", (unsigned)sizeof(TelemetryPacket_t));
+    CHECK(sizeof(TelemetryPacket_t) == 169, "size=%u", (unsigned)sizeof(TelemetryPacket_t));
     /* offsets in the order of _SECTIONS in telemetry_frame.py: header 10, diag 19, link 10, imu 24 ... */
     CHECK(offsetof(TelemetryPacket_t, robot_state) == 10 && offsetof(TelemetryPacket_t, cmd_seq) == 29, "diag/link");
     CHECK(offsetof(TelemetryPacket_t, imu) == 39 && offsetof(TelemetryPacket_t, observed) == 63, "imu/observed");
     CHECK(offsetof(TelemetryPacket_t, target) == 111 && offsetof(TelemetryPacket_t, out_l) == 159, "target/out");
-    CHECK(offsetof(TelemetryPacket_t, checksum) == 167, "checksum offset");
+    CHECK(offsetof(TelemetryPacket_t, flags) == 167 && offsetof(TelemetryPacket_t, checksum) == 168, "flags/checksum offset");
 
     Controller_t ctrl; memset(&ctrl, 0, sizeof(ctrl));
     ctrl.observed_state.pitch = 1.5f;
@@ -191,11 +191,11 @@ static void test_telemetry_pack_layout_and_checksum(void)
     MotorLinkInfo_t link = { 7, 100, 1800 };
     IMU_Sample_t imu = { 0.1f, 0.0f, -0.98f, 2.0f, 0.0f, 0.0f };
     TelemetryPacket_t p;
-    telemetryPack(&p, &ctrl, &fb, &link, 3, 0.5f, 0.5f, 12345u, &imu);
+    telemetryPack(&p, &ctrl, &fb, &link, 3, 0.5f, 0.5f, 12345u, &imu, TELEMETRY_FLAG_IMU_OK);
     uint8_t x = 0; const uint8_t *b = (const uint8_t *)&p;
     for (size_t i = 0; i < sizeof(p); i++) x ^= b[i];       /* XOR of all bytes incl. checksum = 0 */
     CHECK(x == 0 && p.startByte == TELEMETRY_START_BYTE && p.version == TELEMETRY_VERSION, "checksum/header");
-    CHECK(p.timestamp_ms == 12345u && p.imu.az == -0.98f && p.observed.pitch == 1.5f && p.cmd_seq == 7, "fields");
+    CHECK(p.timestamp_ms == 12345u && p.imu.az == -0.98f && p.observed.pitch == 1.5f && p.cmd_seq == 7 && p.flags == 2, "fields");
 }
 
 /* ---- the whole core: state machine ---- */

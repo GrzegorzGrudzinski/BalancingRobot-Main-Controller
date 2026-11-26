@@ -3,29 +3,12 @@
  */
 
 #include "pc_telemetry.h"
-#include "imu_handler.h" // IMU_GetSample
 #include "config.h"
 #include "diag.h"
 
 #include <stdint.h>
 #include <string.h>
 #include "usbd_cdc_if.h"
-
-void create_telemetry_packet(
-    TelemetryPacket_t *p,
-    const Controller_t *ctrl,
-    const FeedbackPacket_t *fb,
-    const MotorLinkInfo_t *link,
-    uint8_t robot_state,
-    float out_l, float out_r)
-{
-    // Sensors / observed state
-    IMU_Sample_t imu;
-    IMU_GetSample(&imu);
-    
-    telemetryPack(p, ctrl, fb, link, robot_state, out_l, out_r, HAL_GetTick(), &imu); // HAL !!!
-
-}
 
 // Two buffers: CDC_Transmit_FS retains a pointer until the transfer completes,
 // so an in-flight frame must not be overwritten. If USB is busy, the new frame

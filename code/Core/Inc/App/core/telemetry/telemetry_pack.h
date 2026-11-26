@@ -12,17 +12,17 @@
 #include "motor_frames.h"
 
 #define TELEMETRY_START_BYTE 0xCC
-#define TELEMETRY_VERSION 5
+#define TELEMETRY_VERSION 6
 
 /**
- * STM32 -> PC telemetry frame (little-endian, packed, 168 B).
- * One frame = one control cycle = everything needed to reconstruct
- * the controller's decisions.
- *
- * Changing ANY field or its order here (or in ControlState_t /
- * TargetState_t / ControlDebug_t / IMU_Sample_t, which are embedded
- * as raw float blocks) requires incrementing TELEMETRY_VERSION
- * and updating the PC parser (pc/telemetry_frame.py).
+  STM32 -> PC telemetry frame (little-endian, packed, 169 B).
+  One frame = one control cycle = everything needed to reconstruct
+  the controller's decisions.
+ 
+  Changing ANY field or its order here (or in ControlState_t /
+  TargetState_t / ControlDebug_t / IMU_Sample_t, which are embedded
+  as raw float blocks) requires incrementing TELEMETRY_VERSION
+  and updating the PC parser (pc/telemetry_frame.py).
  */
 typedef struct __attribute__((packed)) {
     // ---- header (10 B) ----
@@ -72,14 +72,22 @@ typedef struct __attribute__((packed)) {
     float out_l;
     float out_r;
 
+    // ---- core inputs not in the fields above (1 B): replay of a log from the start ----
+    uint8_t flags;          // bit 0: button pressed in this cycle, bit 1: IMU read ok
+
+
     uint8_t checksum;       // XOR of all preceding bytes
 } TelemetryPacket_t;
 
-_Static_assert(sizeof(TelemetryPacket_t) == 168, "TelemetryPacket_t size changed - update pc/telemetry_frame.py");
+_Static_assert(sizeof(TelemetryPacket_t) == 169, "TelemetryPacket_t size changed - update pc/telemetry_frame.py");
 
 // Populates the frame with the current control cycle's state
 void telemetryPack(TelemetryPacket_t *p, const Controller_t *ctrl, const FeedbackPacket_t *fb,
                    const MotorLinkInfo_t *link, uint8_t robot_state, float out_l, float out_r,
-                   uint32_t time_ms, const IMU_Sample_t *imu);
+                                      uint32_t time_ms, const IMU_Sample_t *imu, uint8_t flags);
+
+#define TELEMETRY_FLAG_BUTTON 0x01
+#define TELEMETRY_FLAG_IMU_OK 0x02
+
 
 #endif /* TELEMETRY_PACK_H_ */
