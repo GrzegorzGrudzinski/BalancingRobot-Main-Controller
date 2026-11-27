@@ -5,12 +5,9 @@
 #   make -C sil check   compile only: the core (with controllers_config.c) must not need HAL
 #   make -C sil clean   remove the build outputs
 CORE   := ../code/Core
-INC    := -I$(CORE)/Inc/App/control -I$(CORE)/Inc/App/config -I$(CORE)/Inc/App/core/config \
+INC    := -I$(CORE)/Inc/App/control -I$(CORE)/Inc/App/core/config \
 		-I$(CORE)/Inc/App/core/estimation -I$(CORE)/Inc/App/core/diag -I$(CORE)/Inc/App/core/protocol \
-		-I$(CORE)/Inc/App/core/telemetry -I$(CORE)/Inc/App/core/supervisor \
-		-I$(CORE)/Inc/App/communication -I$(CORE)/Inc/App/platform -I.
-
-
+		-I$(CORE)/Inc/App/core/telemetry -I$(CORE)/Inc/App/core/supervisor
 
 SRC    := $(CORE)/Src/App/control/pid.c $(CORE)/Src/App/control/cascade_pid.c \
 		$(CORE)/Src/App/control/pid_wrapper.c $(CORE)/Src/App/control/control.c \
@@ -18,9 +15,8 @@ SRC    := $(CORE)/Src/App/control/pid.c $(CORE)/Src/App/control/cascade_pid.c \
 		$(CORE)/Src/App/core/diag/diag_counters.c $(CORE)/Src/App/core/protocol/motor_frames.c \
 		$(CORE)/Src/App/core/telemetry/telemetry_pack.c \
 		$(CORE)/Src/App/core/supervisor/robot_core.c $(CORE)/Src/App/core/supervisor/robot_sm.c \
-		$(CORE)/Src/App/core/supervisor/targets.c $(CORE)/Src/App/control/controllers_config.c
-
-
+		$(CORE)/Src/App/core/supervisor/targets.c $(CORE)/Src/App/control/controllers_config.c \
+		$(CORE)/Src/App/core/protocol/pc_command.c
 
 
 CFLAGS := -std=c11 -O2 -Wall -Wextra -Werror $(INC)
