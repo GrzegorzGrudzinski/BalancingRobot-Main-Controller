@@ -3,7 +3,7 @@
 
     One control cycle
       1. observed state: pitch from the input, wheel odometry   
-      2. PC commands and their timeout                          
+      2. commands: button and PC frames -> RobotCmd_t, PC timeout
       3. state machine and the controller                       
 */
 #include "robot_core.h"
@@ -24,7 +24,28 @@ void robotCoreInit(RobotCore_t *c, const RobotParams_t *p) {
 void robotCoreReset(RobotCore_t *c) {
     controlReset(&c->ctrl);
     targetReset(&c->ctrl.target_state, &c->ctrl.observed_state);
+    c->pc.active = 0;  // targets reset: the PC no longer drives them
 }
+
+// One command from any source
+static void applyCmd(RobotCore_t *c, const RobotCmd_t *cmd, SmRequests_t *req) {
+    const RobotSm_t *sm = &c->sm;
+    switch (cmd->type) {
+        case RCMD_START:
+            if (cmd->id == ROBOT_MODE_NORMAL) { req->start = 1; req->mode = cmd->id; } // unknown mode: no start
+            break;
+        case RCMD_STOP:        req->stop = 1;        break;
+        case RCMD_CLEAR_FAULT: req->clear_fault = 1; break;
+        case RCMD_SET_PARAM:   controlSetParam(&c->ctrl, cmd->id, cmd->value); break; // gains: any state
+        default:  // motion and HEARTBEAT: only while balancing on real wheel data; then the PC timeout is armed
+            if (sm->state == STATE_BALANCING && !sm->target_sync) {
+                if (cmd->src == RCMD_SRC_PC) c->pc.active = 1;
+                targetApplyCmd(cmd, &c->ctrl.target_state, &c->ctrl.observed_state, &c->params);
+            }
+            break;
+    }
+}
+
 
 void robotCoreStep(RobotCore_t *c, const CoreInput_t *in, CoreOutput_t *out) {
     ControlState_t *st = &c->ctrl.observed_state;
@@ -47,29 +68,30 @@ void robotCoreStep(RobotCore_t *c, const CoreInput_t *in, CoreOutput_t *out) {
         sm->imu_err_streak = 0;
     }
 
-    // 2. PC commands (all frames received before this cycle)
-    for (uint8_t i = 0; i < in->pc_cmd_count; i++) {
-        const PcCommand_t *cmd = &in->pc_cmd[i];
-        sm->pc_rx_age = 0;
-        if (cmd->type == PC_CMD_SET_PARAM) {
-            controlSetParam(&c->ctrl, cmd->param_id, cmd->value); // gains: any state
-        }
-        else if (sm->state == STATE_BALANCING && !sm->target_sync) {
-            sm->pc_active = 1;
-            pcProcessCMD(cmd, &c->ctrl.target_state, st);
-        }
+    // 2. Commands of this cycle: the button, then all PC frames received before this cycle
+    SmRequests_t req = {0};
+    RobotCmd_t cmd;
+    if (in->button_pressed && robotCmdFromButton(sm->state, &cmd)) {
+        applyCmd(c, &cmd, &req);
     }
-    if (sm->pc_rx_age < UINT16_MAX) sm->pc_rx_age++;
-    if (sm->pc_active && sm->pc_rx_age >= c->params.pc_timeout_ticks) { // link lost: stop where the robot is, keep balancing
+    for (uint8_t i = 0; i < in->pc_cmd_count; i++) {
+        const PcCommand_t *pc = &in->pc_cmd[i];
+        c->pc.rx_age = 0;    // any valid frame keeps the link alive
+        c->pc.ack_seq = pc->seq;
+        if (robotCmdFromPc(pc, &cmd)) applyCmd(c, &cmd, &req);
+    }
+
+    if (c->pc.rx_age < UINT16_MAX) c->pc.rx_age++;
+    if (c->pc.active && c->pc.rx_age >= c->params.pc_timeout_ticks) { // link lost: stop where the robot is, keep balancing
         targetReset(&c->ctrl.target_state, st);
-        sm->pc_active = 0;
+        c->pc.active = 0;
     }
 
     // 3. State machine, controller, at most one command for the ESP
-    robotSmStep(c, in, out);
+    robotSmStep(c, in, &req, out);
 }
 
 void robotCorePackTelemetry(const RobotCore_t *c, const CoreInput_t *in, TelemetryPacket_t *pkt) {
     uint8_t flags = (in->button_pressed ? TELEMETRY_FLAG_BUTTON : 0) | (in->imu_ok ? TELEMETRY_FLAG_IMU_OK : 0);
-    telemetryPack(pkt, &c->ctrl, &in->fb, &in->link, (uint8_t)c->sm.state, c->out_l, c->out_r, in->time_ms, &in->imu, flags);
+    telemetryPack(pkt, &c->ctrl, &in->fb, &in->link, (uint8_t)c->sm.state, c->out_l, c->out_r, in->time_ms, &in->imu, flags, c->pc.ack_seq);
 }

@@ -15,8 +15,9 @@
 #include "imu_types.h"
 #include "wheel_odometry.h"
 #include "motor_frames.h"
-#include "pc_command.h"
 #include "telemetry_pack.h"
+#include "pc_command.h"
+#include "robot_cmd.h" // SmRequests_t
 
 // All PC frames that pcCommandBeginCycle() lets through in one cycle: (256 - 1) B / 9 B = 28,3 = 28
 #define CORE_PC_CMDS_MAX 28
@@ -39,21 +40,30 @@ typedef struct {
     float   value1, value2;        // [A] for CMD_SET_VAL, else 0
 } CoreOutput_t;
 
+// PC link supervision
+typedef struct {
+    uint16_t rx_age;    // control cycles since the last valid PC frame
+    uint8_t  active;    // 1 = the PC sent a motion frame since the last robotCoreReset() -> timeout armed
+    uint8_t  ack_seq;   // seq of the last valid PC frame, echoed in the telemetry
+} PcLink_t;
+
 typedef struct {
     RobotParams_t   params;
     WheelOdometry_t odometry;
     Controller_t    ctrl;          // observed_state, target_state, debug
     CtrlData_t      ctrl_data;     // data of the built-in controller (was static in controllers_config.c)
     RobotSm_t       sm;
+    PcLink_t        pc;            // PC link: frame age, timeout armed, last seq (16.10)
+
     float           out_l, out_r;  // [A] last motor command (also in telemetry)
 } RobotCore_t;
 
-void robotCoreInit(RobotCore_t *c, const RobotParams_t *p);                          // STANDBY, controller ready
+void robotCoreInit(RobotCore_t *c, const RobotParams_t *p);  // STANDBY, controller ready
 void robotCoreStep(RobotCore_t *c, const CoreInput_t *in, CoreOutput_t *out);
-void robotCoreReset(RobotCore_t *c);                                                 // PIDs and targets (was robotReset())
+void robotCoreReset(RobotCore_t *c);   // PIDs, targets, PC timeout disarmed
 void robotCorePackTelemetry(const RobotCore_t *c, const CoreInput_t *in, TelemetryPacket_t *pkt);
 
 // state machine, robot_sm.c (called by robotCoreStep())
-void robotSmStep(RobotCore_t *c, const CoreInput_t *in, CoreOutput_t *out);
+void robotSmStep(RobotCore_t *c, const CoreInput_t *in, const SmRequests_t *req, CoreOutput_t *out);
 
 #endif /* ROBOT_CORE_H_ */

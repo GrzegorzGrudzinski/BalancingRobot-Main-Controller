@@ -51,6 +51,7 @@ set(APP_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/core/supervisor/robot_core.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/core/supervisor/robot_sm.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/core/supervisor/targets.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/core/supervisor/robot_cmd.c"
 
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/core/diag/diag_counters.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/App/core/telemetry/telemetry_pack.c"

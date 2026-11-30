@@ -23,7 +23,8 @@ _API_VERSION = 1  # CORE_API_VERSION in core_api.h
 # motor_frames.h / pc_command.h / robot_sm.h
 CMD_HELLO_MOTOR, CMD_HELLO_MASTER, CMD_START_INIT, CMD_INIT = 0xFA, 0xAF, 0xDD, 0x01
 CMD_START, CMD_SET_VAL, CMD_STOP, CMD_CLR_FLT, CMD_ERROR = 0x10, 0x11, 0x20, 0x50, 0x60
-PC_CMD_HEARTBEAT, PC_CMD_STOP, PC_CMD_SET_PARAM, PC_CMD_SET_TARGET = 0x01, 0x02, 0x10, 0x20
+PC_CMD_HEARTBEAT, PC_CMD_HALT, PC_CMD_SET_PARAM, PC_CMD_SET_TARGET = 0x01, 0x02, 0x10, 0x20   # HALT: was STOP
+PC_CMD_START, PC_CMD_STOP, PC_CMD_CLEAR_FAULT, PC_CMD_VEL_LIN, PC_CMD_VEL_ANG = 0x03, 0x04, 0x05, 0x30, 0x31
 PC_PARAM_TARGET_YAW = 0x41
 PC_PARAM_TARGET_POS = 0x43
 STATES = ["STANDBY", "CONNECT", "INIT", "BALANCING", "FALLEN", "ERROR", "STOP"]
@@ -49,7 +50,8 @@ class RobotParams(C.Structure):
                 ("wheel_radius", C.c_float), ("wheel_base", C.c_float),
                 ("imu_angle_offset", C.c_float), ("wheel_vel_lpf_tf", C.c_float),
                 ("target_angle", C.c_float), ("start_angle", C.c_float), ("max_angle", C.c_float),
-                ("max_velocity", C.c_float), ("max_pos_step", C.c_float),
+                ("max_velocity", C.c_float), ("max_pos_step", C.c_float), ("max_yaw_step", C.c_float),
+                ("max_cmd_vel", C.c_float), ("max_cmd_yaw_rate", C.c_float),
                 ("upright_ticks", C.c_uint16), ("stop_ack_ticks", C.c_uint16), ("sat_ticks", C.c_uint16),
                 ("sat_current", C.c_float),
                 ("motor_fb_timeout_us", C.c_uint32), ("imu_err_limit", C.c_uint8),

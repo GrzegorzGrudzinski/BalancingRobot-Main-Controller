@@ -15,8 +15,8 @@ SRC    := $(CORE)/Src/App/control/pid.c $(CORE)/Src/App/control/cascade_pid.c \
 		$(CORE)/Src/App/core/diag/diag_counters.c $(CORE)/Src/App/core/protocol/motor_frames.c \
 		$(CORE)/Src/App/core/telemetry/telemetry_pack.c \
 		$(CORE)/Src/App/core/supervisor/robot_core.c $(CORE)/Src/App/core/supervisor/robot_sm.c \
-		$(CORE)/Src/App/core/supervisor/targets.c $(CORE)/Src/App/control/controllers_config.c \
-		$(CORE)/Src/App/core/protocol/pc_command.c
+		$(CORE)/Src/App/core/supervisor/targets.c $(CORE)/Src/App/core/supervisor/robot_cmd.c \
+		$(CORE)/Src/App/control/controllers_config.c $(CORE)/Src/App/core/protocol/pc_command.c
 
 
 CFLAGS := -std=c11 -O2 -Wall -Wextra -Werror $(INC)

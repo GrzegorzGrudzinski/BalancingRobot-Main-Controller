@@ -31,7 +31,8 @@ static void smEnter(RobotSm_t *sm, RobotState_t next) {
 
 
 
-void robotSmStep(RobotCore_t *c, const CoreInput_t *in, CoreOutput_t *out) {
+// Requests (start / stop / clear_fault) come in req from robot_core.c
+void robotSmStep(RobotCore_t *c, const CoreInput_t *in, const SmRequests_t *req, CoreOutput_t *out) {
     RobotSm_t *sm = &c->sm;
     const RobotParams_t *p = &c->params;
     ControlState_t *st = &c->ctrl.observed_state;
@@ -43,7 +44,8 @@ void robotSmStep(RobotCore_t *c, const CoreInput_t *in, CoreOutput_t *out) {
     }
     switch (sm->state) {
       case STATE_STANDBY:{
-          if (in->button_pressed) {
+          if (req->start && !req->stop) {  // a STOP in the same cycle wins
+            sm->mode = req->mode;
             robotCoreReset(c);
             c->out_l = 0.0f; c->out_r = 0.0f;
 
@@ -56,6 +58,11 @@ void robotSmStep(RobotCore_t *c, const CoreInput_t *in, CoreOutput_t *out) {
       }
 
       case STATE_CONNECT:{ // check if the communication is ok - wait for the message from motor controller
+        if (req->stop) {  // cancel the start: the ESP acks STOP in its CONNECT/INIT
+          smSend(out, CMD_STOP, 0, 0);
+          smEnter(sm, STATE_STOP);   // waits for the CMD_STOP ack, then STANDBY
+          break;
+        }
         if (in->fb.status == CMD_HELLO_MOTOR) {
           if (++sm->init_timer >= ONE_SEC/10) { // (100 ms)
             smSend(out, CMD_HELLO_MASTER, 0.0, 0.0);
@@ -67,8 +74,7 @@ void robotSmStep(RobotCore_t *c, const CoreInput_t *in, CoreOutput_t *out) {
       }
 
       case STATE_INIT:{ //  wait until everything is ready
-
-        if (in->button_pressed) {  // cancel the start
+        if (req->stop) {  // cancel the start
           smSend(out, CMD_STOP, 0, 0);
           smEnter(sm, STATE_STOP);   // waits for the CMD_STOP ack, then STANDBY
           break;
@@ -91,9 +97,8 @@ void robotSmStep(RobotCore_t *c, const CoreInput_t *in, CoreOutput_t *out) {
           sm->idle_timer = 0;
         }
         if (in->fb.status == CMD_START) {
-          robotCoreReset(c); // update the controller
+          robotCoreReset(c); // update the controller; also: every BALANCING run starts without PC control
           sm->target_sync = 1; // wait for real motor position data
-          sm->pc_active = 0;   // every BALANCING run starts without PC control
           smEnter(sm, STATE_BALANCING);
         }
         break;
@@ -105,7 +110,7 @@ void robotSmStep(RobotCore_t *c, const CoreInput_t *in, CoreOutput_t *out) {
           smEnter(sm, STATE_FALLEN);
           break;
         }
-        if (in->button_pressed){ // manual stop
+        if (req->stop){ // manual stop
           smSend(out, CMD_STOP, 0, 0);
           smEnter(sm, STATE_STOP);
           break;
@@ -177,7 +182,7 @@ void robotSmStep(RobotCore_t *c, const CoreInput_t *in, CoreOutput_t *out) {
       case STATE_ERROR:{
         c->out_l = 0.0f; c->out_r = 0.0f;
 
-        if (in->button_pressed) {
+        if (req->clear_fault) {
           sm->clear_requested = 1;
           robotCoreReset(c);
         }

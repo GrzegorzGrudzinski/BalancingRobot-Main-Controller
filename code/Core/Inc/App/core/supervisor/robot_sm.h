@@ -31,8 +31,16 @@ typedef struct {
     uint16_t sat_timer;        // BALANCING: cycles with the output saturated in the same direction
     int8_t   sat_dir;          // +1 / -1 / 0 in the last cycle
     uint8_t  target_sync;      // 1 = target_position not yet taken from a frame with wheel data
-    uint16_t pc_rx_age;        // control cycles since the last valid PC frame
-    uint8_t  pc_active;        // 1 = the PC sent a frame in this BALANCING run -> timeout armed
+    uint8_t  mode;             // RobotMode_t of the current run (NORMAL, TEST, ...)
 } RobotSm_t;
+
+// Requests of one cycle, from all sources.
+// Requests only: the state machine accepts each of them in some states and ignores it in the others.
+typedef struct {
+    uint8_t start;        // CMD_START with a supported mode (STANDBY)
+    uint8_t mode;         // RobotMode_t of that START
+    uint8_t stop;         // CMD_STOP (CONNECT, INIT, BALANCING)
+    uint8_t clear_fault;  // CMD_CLEAR_FAULT (ERROR)
+} SmRequests_t;
 
 #endif /* ROBOT_SM_H_ */

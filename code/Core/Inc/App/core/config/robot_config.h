@@ -41,9 +41,11 @@
 
 #define TARGET_ANGLE  0.0f
 #define MAX_ANGLE     25.0f// [deg]  
-#define MAX_VELOCITY  4.0f // [m/s] faster only with the wheels in the air (or runaway)
+#define MAX_VELOCITY  4.0f // [m/s] faster only with the wheels in the air (or runaway) -> ERROR
 #define MAX_POS_STEP  0.5f // [m] max position target (from measured position)
 #define MAX_YAW_STEP  0.5f // [rad] max yaw target step (from measured yaw)
+#define MAX_CMD_VEL      0.4f // [m/s] max |v| from CMD_VEL_LIN
+#define MAX_CMD_YAW_RATE 1.5f // [rad/s] max |w| from CMD_VEL_ANG
 
 #define WHEEL_VEL_LPF_TF 0.05f // [s] must equal MOT_VEL_FILTER on the ESP
 //===============================

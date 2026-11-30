@@ -12,10 +12,10 @@
 #include "motor_frames.h"
 
 #define TELEMETRY_START_BYTE 0xCC
-#define TELEMETRY_VERSION 7
+#define TELEMETRY_VERSION 8 // 7: CRC-8 checksum, 8: + target_yaw_rate, pc_ack_seq
 
 /**
-  STM32 -> PC telemetry frame (little-endian, packed, 169 B).
+  STM32 -> PC telemetry frame (little-endian, packed, 174 B).
   One frame = one control cycle = everything needed to reconstruct
   the controller's decisions.
  
@@ -64,8 +64,8 @@ typedef struct __attribute__((packed)) {
     float mot1_A;
     float mot2_A;
 
-    // ---- controller (16 + 32 B) ----
-    TargetState_t  target;  // target_pitch, target_yaw, target_position, target_velocity
+    // ---- controller (20 + 32 B) ----
+    TargetState_t  target;  // target_pitch, target_yaw, target_position, target_velocity, target_yaw_rate
     ControlDebug_t debug;   // position_output, velocity_output, pitch_setpoint, pitch_output, yaw_output, i_position, i_velocity, i_pitch
 
     // ---- command sent to the motor controller (8 B) ----
@@ -73,18 +73,19 @@ typedef struct __attribute__((packed)) {
     float out_r;
 
     // ---- core inputs not in the fields above (1 B): replay of a log from the start ----
-    uint8_t flags;          // bit 0: button pressed in this cycle, bit 1: IMU read ok
+    uint8_t flags;      // bit 0: button pressed in this cycle, bit 1: IMU read ok
+    uint8_t pc_ack_seq; // seq of the last valid PC frame
 
 
-    uint8_t checksum;       // XOR of all preceding bytes
+    uint8_t checksum;   // CRC-8 of all preceding bytes
 } TelemetryPacket_t;
 
-_Static_assert(sizeof(TelemetryPacket_t) == 169, "TelemetryPacket_t size changed - update pc/telemetry_frame.py");
+_Static_assert(sizeof(TelemetryPacket_t) == 174, "TelemetryPacket_t size changed - update pc/telemetry_frame.py");
 
 // Populates the frame with the current control cycle's state
 void telemetryPack(TelemetryPacket_t *p, const Controller_t *ctrl, const FeedbackPacket_t *fb,
                    const MotorLinkInfo_t *link, uint8_t robot_state, float out_l, float out_r,
-                                      uint32_t time_ms, const IMU_Sample_t *imu, uint8_t flags);
+                                      uint32_t time_ms, const IMU_Sample_t *imu, uint8_t flags, uint8_t pc_ack_seq);
 
 #define TELEMETRY_FLAG_BUTTON 0x01
 #define TELEMETRY_FLAG_IMU_OK 0x02

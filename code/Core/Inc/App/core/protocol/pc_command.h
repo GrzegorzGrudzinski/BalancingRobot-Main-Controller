@@ -7,10 +7,16 @@
 #define PC_FRAME_SIZE  9   // start, type, seq, param_id, value (float), crc8
 
 typedef enum {
-    PC_CMD_HEARTBEAT = 0x01,
-    PC_CMD_STOP      = 0x02,
-    PC_CMD_SET_PARAM = 0x10,
-    PC_CMD_SET_TARGET= 0x20,
+    // meaning of each type: robot_cmd.c (RobotCmd_t); the state machine decides what is accepted
+    PC_CMD_HEARTBEAT   = 0x01,
+    PC_CMD_HALT        = 0x02, // stop moving, keep balancing
+    PC_CMD_START       = 0x03, // param_id = RobotMode_t (0 = normal); in STANDBY
+    PC_CMD_STOP        = 0x04, // motors off: cancels a start (CONNECT/INIT) or stops BALANCING
+    PC_CMD_CLEAR_FAULT = 0x05, // ERROR -> CLR_FLT to the ESP -> STANDBY
+    PC_CMD_SET_PARAM   = 0x10,
+    PC_CMD_SET_TARGET  = 0x20,
+    PC_CMD_VEL_LIN     = 0x30, // value = v [m/s]
+    PC_CMD_VEL_ANG     = 0x31, // value = w [rad/s]
 } PcCmdType_t;
 
 typedef enum {   // SET_TARGET ids

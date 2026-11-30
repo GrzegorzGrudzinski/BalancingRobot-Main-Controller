@@ -1,7 +1,7 @@
 /*
     control_types.h
 
-
+    
 */
 
 #ifndef CONTROL_TYPES_H_
@@ -23,8 +23,9 @@ typedef struct
 {
     float target_pitch;    // set by targetReset() (TARGET_ANGLE); offset of the pitch loop
     float target_yaw;      // set by targetReset() (current yaw);
-    float target_position; // set by targetReset() and PC SET_TARGET TARGET_POS
-    float target_velocity; // set by targetReset() (0); unused yet
+    float target_position; // [m] set by targetReset() (measured position) and SET_TARGET TARGET_POS
+    float target_velocity; // [m/s] CMD_VEL_LIN, 0 by targetReset()
+    float target_yaw_rate; // [rad/s] CMD_VEL_ANG, 0 by targetReset()
 } TargetState_t;
 
 /*

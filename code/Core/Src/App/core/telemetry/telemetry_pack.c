@@ -8,7 +8,7 @@
 
 void telemetryPack(TelemetryPacket_t *p, const Controller_t *ctrl, const FeedbackPacket_t *fb,
                    const MotorLinkInfo_t *link, uint8_t robot_state, float out_l, float out_r,
-                   uint32_t time_ms, const IMU_Sample_t *imu, uint8_t flags)
+                   uint32_t time_ms, const IMU_Sample_t *imu, uint8_t flags, uint8_t pc_ack_seq)
 {
     static uint32_t sequence = 0;
 
@@ -54,6 +54,7 @@ void telemetryPack(TelemetryPacket_t *p, const Controller_t *ctrl, const Feedbac
     p->out_r = out_r;
 
     p->flags = flags;
-
+    p->pc_ack_seq = pc_ack_seq;
+    
     p->checksum = calculate_checksum(p, sizeof(TelemetryPacket_t));
 }

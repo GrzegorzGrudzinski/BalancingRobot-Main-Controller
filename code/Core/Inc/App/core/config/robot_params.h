@@ -1,10 +1,18 @@
+/*
+    robot_params.h
+
+    Runtime parameters of the robot core: controller gains, geometry, estimation,
+    supervisor limits and timings, PC link timeout.
+    
+    The core keeps its own copy (RobotCore_t.params) and reads only that, so the same
+    code runs on the STM32 (robot_app.c) and in SiL (sil/core_api.c, mirrored in
+    sil/robot_core.py: keep field order and types in sync).
+*/
+
 #ifndef ROBOT_PARAMS_H_
 #define ROBOT_PARAMS_H_
 
 #include <stdint.h>
-/*
-
-*/
 
 //======================
 //  Runtime parameters
@@ -37,7 +45,10 @@ typedef struct {
     float start_angle;          // [deg] max |pitch| to start
     float max_angle;            // [deg] |pitch| above -> FALLEN
     float max_velocity;         // [m/s] faster -> wheels in the air
-    float max_pos_step;   // [m] max relative position target
+    float max_pos_step;         // [m] max relative position target (SET_TARGET TARGET_POS)
+    float max_yaw_step;         // [rad] max relative yaw target (SET_TARGET TARGET_YAW)
+    float max_cmd_vel;          // [m/s] max |v| from CMD_VEL_LIN
+    float max_cmd_yaw_rate;     // [rad/s] max |w| from CMD_VEL_ANG
     uint16_t upright_ticks;     // control cycles upright before the start
     uint16_t stop_ack_ticks;    // control cycles to wait for the STOP ack
     uint16_t sat_ticks;         // control cycles of saturated output -> ERROR

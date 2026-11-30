@@ -14,6 +14,7 @@ struct CoreHandle {
     CoreInput_t last_in;                     /* for core_pack_telemetry() */
     PcCommand_t queue[CORE_PC_CMDS_MAX];     /* PC frames for the next step, like the USB ring buffer */
     uint8_t     queued;
+    uint8_t     seq;                         /* frame counter like the PC link */
 };
 
 static void to_core_input(const CoreApiInput *a, CoreInput_t *in) {
@@ -53,7 +54,8 @@ void core_destroy(CoreHandle *h) { free(h); }
 
 int core_pc_command(CoreHandle *h, int type, int param_id, float value) {
     if (h == NULL || h->queued >= CORE_PC_CMDS_MAX) return 0;
-    h->queue[h->queued++] = (PcCommand_t){ (uint8_t)type, h->queued, (uint8_t)param_id, value };
+    h->queue[h->queued] = (PcCommand_t){ (uint8_t)type, ++h->seq, (uint8_t)param_id, value };
+    h->queued++;
     return 1;
 }
 

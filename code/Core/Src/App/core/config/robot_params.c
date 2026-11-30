@@ -41,6 +41,9 @@ void robotParamsDefault(RobotParams_t *p) {
     p->max_angle = MAX_ANGLE;
     p->max_velocity = MAX_VELOCITY;
     p->max_pos_step = MAX_POS_STEP;
+    p->max_yaw_step = MAX_YAW_STEP;
+    p->max_cmd_vel = MAX_CMD_VEL;
+    p->max_cmd_yaw_rate = MAX_CMD_YAW_RATE;
     p->upright_ticks = UPRIGHT_TIME;
     p->stop_ack_ticks = STOP_ACK_TIMEOUT;
     p->sat_ticks = SAT_TIMEOUT;
