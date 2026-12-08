@@ -31,11 +31,13 @@
 #include <stdint.h>
 #include "usbd_cdc_if.h"
 #include "dualFOC_communication.h"
-#include "robot_app.h"
-#include "IO/button.h"
-#include "config.h"
-#include "diag.h" // for uart error counter
 #include "pc_command.h"
+#include "robot_app.h"
+#include "button.h"
+#include "hardware_config.h"
+#include "robot_config.h"
+#include "diag_counters.h"
+
 
 /* USER CODE END Includes */
 

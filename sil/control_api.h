@@ -34,29 +34,30 @@ extern "C" {
 #endif
 
 /* Bump when a struct below or a function signature changes; control_core.py checks it */
-#define CTRL_API_VERSION 2
+#define CTRL_API_VERSION 5
 
 /* Floats only -> no padding, so a ctypes.Structure with c_float fields matches 1:1.
    The field order must be the same as in control_core.py (_PidParams, _CascadeParams, _Input, _Output). */
 typedef struct { float kp, ki, kd, max_output, max_i; } CtrlPidParams;
 typedef struct { 
-  CtrlPidParams position, velocity, pitch; 
+  CtrlPidParams position, velocity, pitch, yaw; 
   float vel_i_gate;   /* [m/s] velocity integral gate */
 } CtrlCascadeParams;
 
 /* Measured state: the four values the firmware puts into observed_state */
-typedef struct { float pitch, pitch_rate, position, velocity; } CtrlInput;
+typedef struct { float pitch, pitch_rate, position, velocity, yaw, yaw_rate; } CtrlInput;
 
 typedef struct {
     float out_l, out_r;
     /* ControlDebug_t from the last step (the same values as in the telemetry frame) */
-    float position_output, velocity_output, pitch_setpoint, pitch_output;
+    float position_output, velocity_output, pitch_setpoint, pitch_output, yaw_output;
     float i_position, i_velocity, i_pitch;
 } CtrlOutput;
 
 typedef struct CtrlHandle CtrlHandle;   /* opaque: one controller instance */
 
 CTRL_API int         ctrl_api_version(void);
+CTRL_API void        ctrl_params_default(CtrlCascadeParams *out);
 CTRL_API CtrlHandle *ctrl_create(const CtrlCascadeParams *params);   /* NULL on error */
 CTRL_API void        ctrl_destroy(CtrlHandle *h);                    /* NULL is allowed */
 

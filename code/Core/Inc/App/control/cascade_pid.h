@@ -14,9 +14,10 @@ typedef struct
     PID_t pid_position;
     PID_t pid_velocity;
     PID_t pid_pitch_angle;
-    // PID_t pid_yaw_angle;
+    PID_t pid_yaw_angle;
     
     float vel_i_gate; // [m/s] velocity integral only below this lvl
+    // float yaw_i_gate; // [rad/s] yaw integral only below this lvl
 } CASCADE_t;
 
 
