@@ -12,7 +12,7 @@
       h = core_create(NULL);                 // firmware defaults
       core_pc_command(h, type, id, value)    // queued for the next core_step()
       core_step(h, &in, &out);
-      core_pack_telemetry(h, buf);           // the same 164 B frame as the robot sends
+      core_pack_telemetry(h, buf);           // the same frame as the robot sends (sizeof(TelemetryPacket_t))
 */
 #ifndef CORE_API_H_
 #define CORE_API_H_

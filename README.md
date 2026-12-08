@@ -32,13 +32,20 @@ Pin and peripheral mapping: `code/Core/Inc/App/platform/hardware_config.h`, Cube
 - **Controller:** cascade PID: position → velocity → pitch → motor current, plus a yaw loop
   (`CONTROLLER` in `robot_config.h`). The output is a current command [A] for each wheel.
 - **State machine:** `STANDBY → CONNECT → INIT → BALANCING`, with `FALLEN`, `ERROR` and `STOP`.
-  The button starts the handshake with the ESP32; the robot starts balancing once it is held
+  `START` begins the handshake with the ESP32; the robot starts balancing once it is held
   upright (pitch within `START_ANGLE` for `UPRIGHT_TIME`).
-- **PC commands** (USB, frame start `0xDD`): `HEARTBEAT`, `STOP`, `SET_PARAM` (live gain tuning),
-  `SET_TARGET` (position / velocity / yaw targets). After the PC takes over, no valid frame for
-  300 ms stops the robot (`PC_TIMEOUT`).
-- **Telemetry** (USB, frame start `0xCC`, versioned): every control cycle, decoded by
-  `telemetry_frame.py` in BalancingRobot-DataAnalyser.
+- **Commands:** every source (button, PC) is translated into one `RobotCmd_t` (`core/supervisor/robot_cmd.c`),
+  so the state machine does not depend on where a command came from. The button is a toggle:
+  `START` in `STANDBY`, `STOP` while starting or balancing, `CLEAR_FAULT` in `ERROR`.
+- **PC commands** (USB, frame start `0xDD`, CRC-8): `HEARTBEAT`, `START`, `STOP`, `HALT` (stop moving,
+  keep balancing), `CLEAR_FAULT`, `SET_PARAM` (live gain tuning), `SET_TARGET` (position / yaw step),
+  `VEL_LIN` / `VEL_ANG` (velocity commands; accepted and limited, but the cascade does not follow them
+  yet). After the PC takes over, no valid frame for 300 ms (`PC_TIMEOUT`) resets the target to the
+  current position: the robot stays where it is and keeps balancing.
+- **Motor driver link** (USART2): fixed-size frames with CRC-8 (`core/protocol/motor_frames.h`).
+- **Telemetry** (USB, frame start `0xCC`, versioned, CRC-8, `TELEMETRY_VERSION` in
+  `core/telemetry/telemetry_pack.h`): every control cycle, includes the sequence number of the last
+  PC command; decoded by `telemetry_frame.py` in BalancingRobot-DataAnalyser.
 
 Diagrams (draw.io / PNG) are in `resources/`.
 
@@ -50,18 +57,19 @@ code/                      STM32CubeMX + CMake project
     core/                  HAL-free robot core (also built on the PC in sil/)
       config/              robot parameters and defaults (RobotParams_t)
       estimation/          wheel odometry
-      supervisor/          robot state machine, targets, robotCoreStep()
-      protocol/            STM <-> ESP frames
+      supervisor/          robot state machine, commands (RobotCmd_t), targets, robotCoreStep()
+      protocol/            STM <-> ESP frames, PC command parser
       telemetry/           telemetry frame packing
       diag/                diagnostic counters
     control/               controllers (PID, cascade PID); self-contained, swappable;
                            glue to the robot only in controllers_config.c
-    communication/         UART to the ESP32, USB commands and telemetry (HAL side)
-    IO/                    MPU6050 + Kalman filter, button
-    platform/              hardware mapping, DWT cycle counter
-    config/config.h        temporary include (robot_config.h + hardware_config.h)
+    platform/              everything that touches the HAL
+      IO/                  MPU6050 + Kalman filter, IMU handler, button
+      comm/                UART to the ESP32, USB telemetry
+      hardware_config.h    peripherals and pins
+      diag_dwt.c           DWT cycle counter
     robot_app.c            main application: ties the HAL to the core
-sil/                       PC build of the core: unit tests and a shared library for Python
+sil/                       PC build of the core: unit tests, shared library for Python, log replay
 resources/                 diagrams
 ```
 
@@ -91,10 +99,13 @@ make -C sil lib     # libcontrol_core.so for Python
 
 Python wrappers (ctypes): `sil/control_core.py` (cascade only) and `sil/robot_core.py` (whole core:
 odometry, state machine, PC commands, telemetry). The simulator uses them to run exactly the same C
-code as the robot.
+code as the robot. `robot_core.py` loads the library through the flat C facade `sil/core_api.c`.
+
+`sil/replay_log.py` runs a recorded robot log through the core and compares its outputs with the
+logged ones: the regression test for refactoring.
 
 The pitch angle is an input of the core: on the robot it comes from the Kalman filter in
-`IO/mpu6050.c`, in SiL the caller provides it.
+`platform/IO/mpu6050.c`, in SiL the caller provides it.
 
 > **Note:** the SiL layer (`sil/`, wrappers `control_core.py`, `robot_core.py`) is a temporary
 > prototype written with AI assistance to try out the approach; it will be rewritten.
@@ -103,7 +114,6 @@ The pitch angle is an input of the core: on the robot it comes from the Kalman f
 
 - `code/Core/Inc/App/core/config/robot_config.h`: geometry, loop time, timeouts, limits, default gains
 - `code/Core/Inc/App/platform/hardware_config.h`: peripherals and pins
-- `code/Core/Inc/App/config/config.h`: includes both of the above (temporary)
 
 The defaults are loaded into `RobotParams_t` (`core/config/robot_params.c`); gains can also be
 changed at run time from the PC with `SET_PARAM`.
